@@ -1,0 +1,72 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum HandicapCategory {
+  MEN
+  WOMEN
+  ARENA
+  UNSPECIFIED // Liste unterscheidet keine Kategorie
+}
+
+/// Nationales Handicap-Komitee (genau ein Land pro Komitee).
+model Committee {
+  id            Int            @id @default(autoincrement())
+  country       String
+  countryCode   String?        @db.VarChar(3)
+  name          String
+  contactPerson String?
+  website       String?
+  lists         HandicapList[]
+
+  @@unique([country, name])
+}
+
+model Player {
+  id          Int        @id @default(autoincrement())
+  firstName   String
+  lastName    String
+  /// Kleingeschrieben, ohne Akzente: für die Suche.
+  searchName  String
+  birthYear   Int?
+  nationality String?
+  /// true = mögliche Dublette, manuelle Prüfung nötig. Nie automatisch mergen.
+  needsReview Boolean    @default(false)
+  handicaps   Handicap[]
+
+  @@index([searchName])
+}
+
+/// Eine importierte Liste: genau ein Komitee, ein Gültig-ab-Datum, eine Quelldatei.
+model HandicapList {
+  id          Int        @id @default(autoincrement())
+  committeeId Int
+  committee   Committee  @relation(fields: [committeeId], references: [id])
+  validFrom   DateTime   @db.Date
+  sourceFile  String
+  importedAt  DateTime   @default(now())
+  /// true = Testdaten, keine echte Liste.
+  isTestData  Boolean    @default(false)
+  handicaps   Handicap[]
+
+  @@unique([committeeId, validFrom, sourceFile])
+}
+
+/// Ein Handicap gilt nur für das Land der zugehörigen Liste (Quelle ist Pflicht).
+model Handicap {
+  id       Int              @id @default(autoincrement())
+  playerId Int
+  player   Player           @relation(fields: [playerId], references: [id])
+  listId   Int
+  list     HandicapList     @relation(fields: [listId], references: [id], onDelete: Cascade)
+  value    Float
+  category HandicapCategory @default(UNSPECIFIED)
+
+  @@unique([playerId, listId, category])
+  @@index([listId])
+}
