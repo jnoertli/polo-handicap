@@ -32,6 +32,8 @@ model Player {
   id          Int        @id @default(autoincrement())
   firstName   String
   lastName    String
+  /// Name genau wie in der Quelle (Reihenfolge der Namensteile ist nicht einheitlich).
+  fullName    String
   /// Kleingeschrieben, ohne Akzente: für die Suche.
   searchName  String
   birthYear   Int?

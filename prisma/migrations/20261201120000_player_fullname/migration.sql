@@ -1,0 +1,3 @@
+-- AlterTable
+ALTER TABLE "Player" ADD COLUMN "fullName" TEXT NOT NULL DEFAULT '';
+ALTER TABLE "Player" ALTER COLUMN "fullName" DROP DEFAULT;
