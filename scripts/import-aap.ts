@@ -9,10 +9,12 @@
 import * as path from "node:path";
 import * as XLSX from "xlsx";
 import { HandicapCategory, PrismaClient } from "@prisma/client";
+import { normalize } from "../lib/text";
 
 const COMMITTEE = {
   country: "Argentinien",
-  countryCode: "ARG",
+  countryCode: "AR",
+  abbreviation: "AAP",
   name: "Asociación Argentina de Polo (AAP)",
   website: "https://aapolo.com",
 };
@@ -36,9 +38,6 @@ type Row = {
   handicaps: { category: HandicapCategory; value: number }[];
 };
 
-export function normalize(s: string): string {
-  return s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
-}
 
 function cell(v: unknown): string | null {
   if (v === null || v === undefined) return null;
@@ -154,7 +153,7 @@ async function main() {
       const committee = await tx.committee.upsert({
         where: { country_name: { country: COMMITTEE.country, name: COMMITTEE.name } },
         create: COMMITTEE,
-        update: {},
+        update: { abbreviation: COMMITTEE.abbreviation, countryCode: COMMITTEE.countryCode },
       });
       const exists = await tx.handicapList.findUnique({
         where: { committeeId_validFrom_sourceFile: { committeeId: committee.id, validFrom, sourceFile } },

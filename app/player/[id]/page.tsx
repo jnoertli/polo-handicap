@@ -1,0 +1,74 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import SearchBox from "@/components/SearchBox";
+import { Wordmark } from "@/components/Logo";
+import { getPlayerProfile } from "@/lib/queries";
+import { CATEGORY_LABEL, displayName, flag, formatHandicap } from "@/lib/text";
+
+export const dynamic = "force-dynamic";
+
+const fmt = (d: Date) =>
+  d.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" });
+
+export default async function PlayerPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const num = Number(id);
+  if (!Number.isInteger(num)) notFound();
+  const profile = await getPlayerProfile(num);
+  if (!profile) notFound();
+  const { player, cards } = profile;
+
+  // Unterschiede transparent machen: gleiche Kategorie, verschiedene Werte in verschiedenen Ländern.
+  const byCat = new Map<string, Set<number>>();
+  for (const c of cards) for (const v of c.values) byCat.set(v.category, (byCat.get(v.category) ?? new Set()).add(v.value));
+  const differs = cards.length > 1 && [...byCat.values()].some((s) => s.size > 1);
+
+  return (
+    <main className="mx-auto max-w-3xl px-4 pb-16 pt-6">
+      <Link href="/" className="text-2xl"><Wordmark /></Link>
+      <div className="mt-5"><SearchBox /></div>
+
+      <section className="mt-10 text-center">
+        <h1 className="text-3xl font-semibold">{displayName(player.fullName)}</h1>
+        {player.nationality && <p className="mt-1 text-slate-500">{player.nationality}</p>}
+        {differs && (
+          <p className="mx-auto mt-4 max-w-md rounded-xl bg-amber-50 px-4 py-2 text-sm text-amber-900">
+            This player has different handicaps in different countries.
+          </p>
+        )}
+      </section>
+
+      <section className="mt-8 grid gap-4 sm:grid-cols-2">
+        {cards.map((c) => (
+          <article key={c.committee.id} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <h2 className="text-lg font-bold">{flag(c.committee.countryCode)} {c.committee.abbreviation || c.committee.country}</h2>
+                <p className="text-sm text-slate-500">{c.committee.name}</p>
+              </div>
+              <div className="text-right">
+                {c.values.map((v) => (
+                  <p key={v.category} className="leading-tight">
+                    <span className="text-4xl font-bold text-sky-600">{formatHandicap(v.value)}</span>
+                    {CATEGORY_LABEL[v.category] && <span className="ml-2 text-sm text-slate-500">{CATEGORY_LABEL[v.category]}</span>}
+                  </p>
+                ))}
+              </div>
+            </div>
+            <dl className="mt-4 space-y-1 text-sm">
+              {c.club && <div><dt className="inline text-slate-500">Club: </dt><dd className="inline font-medium">{c.club}</dd></div>}
+              <div><dt className="inline text-slate-500">List as of: </dt><dd className="inline">{fmt(c.validFrom)}</dd></div>
+              {c.validUntil && <div><dt className="inline text-slate-500">Valid until: </dt><dd className="inline">{fmt(c.validUntil)}</dd></div>}
+              {c.enabled !== null && (
+                <p className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold ${c.enabled ? "bg-emerald-50 text-emerald-800" : "bg-slate-100 text-slate-600"}`}>
+                  {c.enabled ? "Eligible to play" : "Not eligible (expired)"}
+                </p>
+              )}
+              {c.isTestData && <p className="inline-block rounded-full bg-red-50 px-2.5 py-0.5 text-xs font-semibold text-red-800">Test data</p>}
+            </dl>
+          </article>
+        ))}
+      </section>
+    </main>
+  );
+}

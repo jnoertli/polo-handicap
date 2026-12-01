@@ -19,7 +19,10 @@ enum HandicapCategory {
 model Committee {
   id            Int            @id @default(autoincrement())
   country       String
+  /// ISO-3166-Alpha-2 (z. B. AR), für die Flagge.
   countryCode   String?        @db.VarChar(3)
+  /// Kürzel des Komitees, z. B. AAP.
+  abbreviation  String         @default("")
   name          String
   contactPerson String?
   website       String?
