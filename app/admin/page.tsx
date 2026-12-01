@@ -1,0 +1,27 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Wordmark } from "@/components/Logo";
+import { adminEnabled, isAdmin } from "@/lib/admin-auth";
+import AdminPanel from "@/components/AdminPanel";
+
+export const dynamic = "force-dynamic";
+export const metadata: Metadata = { title: "Admin – HandicAPP", robots: { index: false, follow: false } };
+
+export default async function AdminPage() {
+  const enabled = adminEnabled();
+  const signedIn = enabled && (await isAdmin());
+
+  return (
+    <main className="mx-auto max-w-3xl px-4 pb-16 pt-6">
+      <Link href="/" className="text-2xl"><Wordmark /></Link>
+      <h1 className="mt-8 text-2xl font-semibold">Admin</h1>
+      {!enabled ? (
+        <p className="mt-4 rounded-xl bg-amber-50 p-4 text-amber-900">
+          Admin is disabled. Set the environment variable <code>ADMIN_PASSWORD</code> (at least 12 characters) on the server.
+        </p>
+      ) : (
+        <AdminPanel signedIn={signedIn} />
+      )}
+    </main>
+  );
+}
