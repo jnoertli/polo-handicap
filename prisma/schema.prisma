@@ -8,6 +8,7 @@ datasource db {
 }
 
 enum HandicapCategory {
+  GENERAL // Spalte "General" (AAP): nicht als Herren interpretiert
   MEN
   WOMEN
   ARENA
@@ -59,13 +60,19 @@ model HandicapList {
 
 /// Ein Handicap gilt nur für das Land der zugehörigen Liste (Quelle ist Pflicht).
 model Handicap {
-  id       Int              @id @default(autoincrement())
-  playerId Int
-  player   Player           @relation(fields: [playerId], references: [id])
-  listId   Int
-  list     HandicapList     @relation(fields: [listId], references: [id], onDelete: Cascade)
-  value    Float
-  category HandicapCategory @default(UNSPECIFIED)
+  id         Int              @id @default(autoincrement())
+  playerId   Int
+  player     Player           @relation(fields: [playerId], references: [id])
+  listId     Int
+  list       HandicapList     @relation(fields: [listId], references: [id], onDelete: Cascade)
+  value      Float
+  category   HandicapCategory @default(UNSPECIFIED)
+  /// Handicap gültig bis (laut Liste), falls angegeben.
+  validUntil DateTime?        @db.Date
+  /// Spielberechtigt laut Liste (z. B. AAP "Habilitado"), falls angegeben.
+  enabled    Boolean?
+  /// Club laut Liste, falls angegeben.
+  club       String?
 
   @@unique([playerId, listId, category])
   @@index([listId])
