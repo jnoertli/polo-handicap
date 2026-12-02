@@ -21,3 +21,24 @@ export default function DuplicateActions({ id }: { id: number }) {
     </div>
   );
 }
+
+export function MergeSafeButton({ count }: { count: number }) {
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+  async function go() {
+    if (!confirm(`Merge ${count} safe pairs? (same name, same nationality, birth year known on one side only.) This cannot be undone.`)) return;
+    setBusy(true); setMsg(null);
+    const res = await fetch("/api/admin/duplicates", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "safe" }) });
+    setBusy(false);
+    const d = await res.json().catch(() => ({}));
+    setMsg(res.ok ? `Merged ${d.merged}, left for manual review: ${d.skipped}.` : d.error ?? "Failed.");
+    router.refresh();
+  }
+  return (
+    <div className="mt-4 flex flex-wrap items-center gap-3">
+      <button disabled={busy} onClick={go} className="rounded-xl bg-brand px-4 py-2 font-semibold text-white hover:bg-brand-dark disabled:opacity-50">Merge all safe pairs ({count})</button>
+      {msg && <span className="text-sm text-slate-600">{msg}</span>}
+    </div>
+  );
+}

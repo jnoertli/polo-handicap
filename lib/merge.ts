@@ -1,4 +1,5 @@
 import type { PrismaClient } from "@prisma/client";
+import { nationalitiesAgree } from "./import/values";
 
 /** Entscheidung zu einem Dubletten-Verdacht. "same": B wird in A zusammengeführt. "distinct": zwei verschiedene Personen. */
 export async function resolveCandidate(prisma: PrismaClient, id: number, action: "same" | "distinct") {
@@ -37,4 +38,24 @@ export async function resolveCandidate(prisma: PrismaClient, id: number, action:
     const ids = new Set(open.flatMap((o) => [o.playerAId, o.playerBId]));
     await tx.player.updateMany({ where: { needsReview: true, id: { notIn: [...ids] } }, data: { needsReview: false } });
   });
+}
+
+type SafePlayer = { id: number; birthYear: number | null; nationality: string | null; nameKey: string };
+
+/** Sicheres Paar: gleicher Namensschlüssel, Geburtsjahr nur einseitig bekannt, Nationalität stimmt überein. */
+export function isSafePair(a: SafePlayer, b: SafePlayer): boolean {
+  return a.nameKey === b.nameKey && (a.birthYear === null) !== (b.birthYear === null) && nationalitiesAgree(a.nationality, b.nationality);
+}
+
+/** Führt alle offenen sicheren Paare zusammen, in denen beide Spieler in genau diesem einen offenen Fall vorkommen. */
+export async function mergeSafePairs(prisma: PrismaClient): Promise<{ merged: number; skipped: number }> {
+  const cands = await prisma.duplicateCandidate.findMany({ where: { status: "PENDING" }, include: { playerA: true, playerB: true } });
+  const count = new Map<number, number>();
+  for (const c of cands) for (const id of [c.playerAId, c.playerBId]) count.set(id, (count.get(id) ?? 0) + 1);
+  let merged = 0, skipped = 0;
+  for (const c of cands) {
+    if (!isSafePair(c.playerA, c.playerB) || count.get(c.playerAId) !== 1 || count.get(c.playerBId) !== 1) { skipped++; continue; }
+    try { await resolveCandidate(prisma, c.id, "same"); merged++; } catch { skipped++; }
+  }
+  return { merged, skipped };
 }

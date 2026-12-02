@@ -1,11 +1,13 @@
 import { isAdmin } from "@/lib/admin-auth";
 import { prisma } from "@/lib/prisma";
-import { resolveCandidate } from "@/lib/merge";
+import { mergeSafePairs, resolveCandidate } from "@/lib/merge";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(req: Request) {
   if (!(await isAdmin())) return Response.json({ error: "Not signed in." }, { status: 401 });
+  const raw = await req.clone().json().catch(() => null);
+  if (raw?.action === "safe") return Response.json(await mergeSafePairs(prisma));
   const b = (await req.json().catch(() => null)) as { id?: number; action?: string } | null;
   if (!b || !Number.isInteger(b.id) || (b.action !== "same" && b.action !== "distinct")) return Response.json({ error: "Invalid request." }, { status: 400 });
   try {

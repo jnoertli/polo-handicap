@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Wordmark } from "@/components/Logo";
-import DuplicateActions from "@/components/DuplicateActions";
+import DuplicateActions, { MergeSafeButton } from "@/components/DuplicateActions";
 import { adminEnabled, isAdmin } from "@/lib/admin-auth";
 import { prisma } from "@/lib/prisma";
+import { isSafePair } from "@/lib/merge";
 import { CATEGORY_LABEL, displayName, formatHandicap } from "@/lib/text";
 
 export const dynamic = "force-dynamic";
@@ -24,11 +25,16 @@ export default async function DuplicatesPage() {
     include: { playerA: { include }, playerB: { include } },
   });
 
+  const per = new Map<number, number>();
+  for (const c of cands) for (const id of [c.playerAId, c.playerBId]) per.set(id, (per.get(id) ?? 0) + 1);
+  const safe = cands.filter((c) => isSafePair(c.playerA, c.playerB) && per.get(c.playerAId) === 1 && per.get(c.playerBId) === 1).length;
+
   return (
     <main className="mx-auto max-w-4xl px-4 pb-16 pt-6">
       <Link href="/" className="text-2xl"><Wordmark /></Link>
       <h1 className="mt-8 text-2xl font-semibold">Review duplicates</h1>
       <p className="mt-1 text-sm text-slate-600"><Link href="/admin" className="underline">← Import</Link> · Entries with similar names are never merged automatically. Decide for each pair.</p>
+      {safe > 0 && <MergeSafeButton count={safe} />}
       {cands.length === 0 && <p className="mt-6 rounded-xl bg-emerald-50 p-4 text-emerald-900">Nothing to review.</p>}
       <div className="mt-6 space-y-6">
         {cands.map((c) => (
