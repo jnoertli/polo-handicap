@@ -1,0 +1,286 @@
+import type { HandicapCategory, Prisma, PrismaClient } from "@prisma/client";
+import { nameKey, normalize } from "../text";
+import { cleanNationality, parseBirthYear, parseBool, parseDate, parseHandicap } from "./values";
+import type { Table } from "./table";
+
+export const CATEGORIES: HandicapCategory[] = ["GENERAL", "MIXED", "MEN", "WOMEN", "ARENA"];
+
+/** Spaltenzuordnung. Spalten werden über ihre Überschrift angesprochen, damit sie bei der nächsten Liste wieder passt. */
+export type Mapping = {
+  nameMode: "full" | "split";
+  nameColumn?: string;
+  lastNameColumn?: string;
+  firstNameColumn?: string;
+  handicaps: { column: string; category: HandicapCategory }[];
+  clubColumn?: string;
+  nationalityColumn?: string;
+  birthColumn?: string;
+  validUntilColumn?: string;
+  enabledColumn?: string;
+};
+
+export function validateMapping(m: Mapping, headers: string[]): string[] {
+  const errs: string[] = [];
+  const has = (c?: string) => !c || headers.includes(c);
+  if (m.nameMode === "full" && !m.nameColumn) errs.push("Choose the column with the full name.");
+  if (m.nameMode === "split" && (!m.lastNameColumn || !m.firstNameColumn)) errs.push("Choose the surname and given-name columns.");
+  if (!m.handicaps.length) errs.push("Choose at least one handicap column.");
+  const cats = m.handicaps.map((h) => h.category);
+  if (new Set(cats).size !== cats.length) errs.push("Each category can only be used by one column.");
+  const cols = [m.nameColumn, m.lastNameColumn, m.firstNameColumn, m.clubColumn, m.nationalityColumn, m.birthColumn, m.validUntilColumn, m.enabledColumn, ...m.handicaps.map((h) => h.column)];
+  for (const c of cols) if (!has(c)) errs.push(`Column "${c}" does not exist in this file.`);
+  return errs;
+}
+
+/** Erste Vermutung für die Zuordnung anhand der Überschriften. */
+export function guessMapping(headers: string[]): Mapping {
+  const find = (re: RegExp) => headers.find((h) => re.test(h));
+  const last = find(/^(last ?name|surname|cognome|apellido|nachname|familienname)$/i);
+  const first = find(/^(first ?name|given ?name|nome|nombre|vorname)$/i);
+  const full = find(/^(name|player|nombre completo|spieler|jugador)$/i);
+  const handicaps: Mapping["handicaps"] = [];
+  const add = (re: RegExp, category: HandicapCategory) => {
+    const c = headers.find((h) => re.test(h) && !handicaps.some((x) => x.column === h));
+    if (c) handicaps.push({ column: c, category });
+  };
+  add(/(general|handicap|hcp|hdcp)$/i, "GENERAL");
+  add(/(misto|mixed|mixto)/i, "MIXED");
+  add(/(femm|femen|women|damen|ladies)/i, "WOMEN");
+  add(/(men$|herren|masc)/i, "MEN");
+  add(/arena/i, "ARENA");
+  // "HCP General" nicht zusätzlich als reines "HCP" doppeln
+  return {
+    nameMode: last && first ? "split" : "full",
+    nameColumn: full ?? (last && first ? undefined : headers[0]),
+    lastNameColumn: last,
+    firstNameColumn: first,
+    handicaps,
+    clubColumn: find(/^(club|verein)$/i),
+    nationalityColumn: find(/(national|nazion|paese|country)/i),
+    birthColumn: find(/(birth|geburt|nacimiento|nascita|nato)/i),
+    validUntilColumn: find(/(bis|until|valid to|vencim|scadenza)/i),
+    enabledColumn: find(/(habilitad|enabled|aktiv|active)/i),
+  };
+}
+
+export type Row = {
+  line: number;
+  fullName: string;
+  firstName: string;
+  lastName: string;
+  searchName: string;
+  key: string;
+  nationality: string | null;
+  birthYear: number | null;
+  club: string | null;
+  validUntil: string | null;
+  enabled: boolean | null;
+  handicaps: { category: HandicapCategory; value: number }[];
+};
+
+export type Warning = { line: number; name: string; text: string };
+
+export type Built = { rows: Row[]; skipped: Warning[]; notes: Warning[] };
+
+/** Tabelle + Zuordnung → Zeilen. Nichts wird geschätzt; Unlesbares wird übersprungen und gemeldet. */
+export function buildRows(t: Table, m: Mapping): Built {
+  const idx = (c?: string) => (c ? t.headers.indexOf(c) : -1);
+  const get = (r: string[], c?: string) => (idx(c) >= 0 ? r[idx(c)] : "");
+  const rows: Row[] = [];
+  const skipped: Warning[] = [];
+  const notes: Warning[] = [];
+  const seen = new Map<string, number>();
+
+  t.rows.forEach((r, i) => {
+    const line = t.lines[i];
+    let first = "", last = "", full = "";
+    if (m.nameMode === "split") {
+      last = get(r, m.lastNameColumn).trim();
+      first = get(r, m.firstNameColumn).trim();
+      full = `${last} ${first}`.trim();
+    } else {
+      full = get(r, m.nameColumn).replace(/\s+/g, " ").trim();
+      const parts = full.split(" ");
+      first = parts.slice(0, -1).join(" ");
+      last = parts[parts.length - 1] ?? "";
+    }
+    if (!full || /Stand:\s*\d{2}\.\d{2}\.\d{4}/i.test(full)) return; // Leer- und Quellzeilen
+    if (m.nameMode === "split" && (!last || !first)) {
+      skipped.push({ line, name: full, text: "Surname or given name is missing." });
+      return;
+    }
+
+    const handicaps: Row["handicaps"] = [];
+    const unreadable: string[] = [];
+    for (const h of m.handicaps) {
+      const p = parseHandicap(get(r, h.column));
+      if (p.kind === "value") handicaps.push({ category: h.category, value: p.value });
+      else if (p.kind === "unknown") unreadable.push(`${h.column}: "${p.raw}"`);
+      else if (p.kind === "invalid") unreadable.push(`${h.column}: "${p.raw}" is not a valid handicap`);
+    }
+    if (unreadable.length) {
+      notes.push({ line, name: full, text: `No value stored (${unreadable.join("; ")}).` });
+    }
+    if (!handicaps.length) {
+      skipped.push({ line, name: full, text: "No readable handicap in this row, so the player is not imported." });
+      return;
+    }
+
+    const birthRaw = get(r, m.birthColumn);
+    const birthYear = parseBirthYear(birthRaw);
+    if (birthRaw.trim() && birthYear === null) notes.push({ line, name: full, text: `Birth date "${birthRaw}" not readable, ignored.` });
+    const untilRaw = get(r, m.validUntilColumn);
+    const validUntil = parseDate(untilRaw);
+    if (untilRaw.trim() && !validUntil) notes.push({ line, name: full, text: `"Valid until" "${untilRaw}" not readable, ignored.` });
+    const enRaw = get(r, m.enabledColumn);
+    const enabled = parseBool(enRaw);
+    if (enabled === undefined) notes.push({ line, name: full, text: `"${enRaw}" not understood as yes/no, ignored.` });
+    const clubRaw = get(r, m.clubColumn).trim();
+
+    const key = nameKey(full);
+    const dupKey = `${key}|${birthYear ?? ""}`;
+    if (seen.has(dupKey)) {
+      skipped.push({ line, name: full, text: `Same name and birth year as line ${seen.get(dupKey)} in this file. Skipped, please check the source.` });
+      return;
+    }
+    seen.set(dupKey, line);
+
+    rows.push({
+      line, fullName: full, firstName: first, lastName: last, searchName: normalize(full), key,
+      nationality: cleanNationality(get(r, m.nationalityColumn)),
+      birthYear,
+      club: clubRaw && !/^no informado$/i.test(clubRaw) ? clubRaw : null,
+      validUntil,
+      enabled: enabled === undefined ? null : enabled,
+      handicaps,
+    });
+  });
+  return { rows, skipped, notes };
+}
+
+// ---------- Spieler-Zuordnung ----------
+
+export type KnownPlayer = { id: number; key: string; birthYear: number | null; inCommittee: boolean };
+export type Decision =
+  | { type: "link"; playerId: number; why: string }
+  | { type: "new"; similar: number[] }; // ähnliche (gleicher Namensschlüssel) → Prüfliste
+
+/**
+ * Sicher gleich: gleicher Namensschlüssel UND gleiches Geburtsjahr.
+ * Ebenfalls sicher: gleicher Name, in derselben Komitee-Liste schon vorhanden und Geburtsjahre widersprechen sich nicht
+ * (Folgeliste desselben Komitees). Alles andere: neuer Spieler + Prüfliste, niemals automatisch mergen.
+ */
+export function decide(known: KnownPlayer[], r: Row): Decision {
+  const same = known.filter((k) => k.key === r.key);
+  const byYear = r.birthYear !== null ? same.find((k) => k.birthYear === r.birthYear) : undefined;
+  if (byYear) return { type: "link", playerId: byYear.id, why: "same name and birth year" };
+  const prev = same.filter((k) => k.inCommittee && (k.birthYear === null || r.birthYear === null || k.birthYear === r.birthYear));
+  if (prev.length === 1) return { type: "link", playerId: prev[0].id, why: "same name in an earlier list of this committee" };
+  return { type: "new", similar: same.map((k) => k.id) };
+}
+
+export async function loadKnown(db: PrismaClient | Prisma.TransactionClient, committeeId: number | null): Promise<KnownPlayer[]> {
+  const players = await db.player.findMany({ select: { id: true, nameKey: true, birthYear: true } });
+  const inC = new Set<number>();
+  if (committeeId) {
+    const hs = await db.handicap.findMany({ where: { list: { committeeId } }, select: { playerId: true }, distinct: ["playerId"] });
+    hs.forEach((h) => inC.add(h.playerId));
+  }
+  return players.map((p) => ({ id: p.id, key: p.nameKey, birthYear: p.birthYear, inCommittee: inC.has(p.id) }));
+}
+
+export type RowPlan = { line: number; name: string; status: "linked" | "new" | "review"; detail: string };
+
+/** Trockenlauf der Zuordnung für die Vorschau (ohne zu schreiben). */
+export async function planMatches(db: PrismaClient, committeeId: number | null, rows: Row[]): Promise<RowPlan[]> {
+  const known = await loadKnown(db, committeeId);
+  return rows.map((r, i) => {
+    const d = decide(known, r);
+    if (d.type === "link") return { line: r.line, name: r.fullName, status: "linked", detail: `existing player (${d.why})` };
+    known.push({ id: -(i + 1), key: r.key, birthYear: r.birthYear, inCommittee: false });
+    return d.similar.length
+      ? { line: r.line, name: r.fullName, status: "review", detail: "new player, similar name exists: flagged for manual review" }
+      : { line: r.line, name: r.fullName, status: "new", detail: "new player" };
+  });
+}
+
+// ---------- Speichern ----------
+
+export type CommitteeInput =
+  | { id: number }
+  | { country: string; countryCode: string; abbreviation: string; name: string; website?: string | null };
+
+export async function saveList(
+  prisma: PrismaClient,
+  args: { committee: CommitteeInput; validFrom: string; sourceFile: string; mapping: Mapping; rows: Row[] },
+) {
+  const validFrom = new Date(args.validFrom + "T00:00:00Z");
+  return prisma.$transaction(
+    async (tx) => {
+      const committee =
+        "id" in args.committee
+          ? await tx.committee.findUniqueOrThrow({ where: { id: args.committee.id } })
+          : await tx.committee.create({ data: { ...args.committee, website: args.committee.website || null } });
+      await tx.committee.update({ where: { id: committee.id }, data: { importMapping: args.mapping as unknown as Prisma.InputJsonValue } });
+
+      const exists = await tx.handicapList.findUnique({
+        where: { committeeId_validFrom_sourceFile: { committeeId: committee.id, validFrom, sourceFile: args.sourceFile } },
+      });
+      if (exists) throw new Error("This list was already imported (same committee, date and file). Nothing changed.");
+      const list = await tx.handicapList.create({
+        data: { committeeId: committee.id, validFrom, sourceFile: args.sourceFile, isTestData: false },
+      });
+
+      const known = await loadKnown(tx, committee.id);
+      let created = 0, linked = 0, flagged = 0, handicaps = 0;
+      for (const r of args.rows) {
+        const d = decide(known, r);
+        let playerId: number;
+        if (d.type === "link") {
+          playerId = d.playerId;
+          linked++;
+          const p = await tx.player.findUniqueOrThrow({ where: { id: playerId } });
+          // Fehlende Angaben ergänzen, vorhandene nie überschreiben
+          const fill: Prisma.PlayerUpdateInput = {};
+          if (p.birthYear === null && r.birthYear !== null) fill.birthYear = r.birthYear;
+          if (!p.nationality && r.nationality) fill.nationality = r.nationality;
+          if (Object.keys(fill).length) await tx.player.update({ where: { id: playerId }, data: fill });
+          const k = known.find((x) => x.id === playerId)!;
+          k.inCommittee = true;
+          if (k.birthYear === null && r.birthYear !== null) k.birthYear = r.birthYear;
+        } else {
+          const p = await tx.player.create({
+            data: {
+              fullName: r.fullName, firstName: r.firstName, lastName: r.lastName, searchName: r.searchName, nameKey: r.key,
+              birthYear: r.birthYear, nationality: r.nationality, needsReview: d.similar.length > 0,
+            },
+          });
+          playerId = p.id;
+          created++;
+          known.push({ id: p.id, key: r.key, birthYear: r.birthYear, inCommittee: true });
+          if (d.similar.length) {
+            flagged++;
+            await tx.player.updateMany({ where: { id: { in: d.similar } }, data: { needsReview: true } });
+            await tx.duplicateCandidate.createMany({
+              data: d.similar.map((s) => {
+                const [a, b] = [s, p.id].sort();
+                return { playerAId: a, playerBId: b, reason: `Same name parts "${r.key}", birth year differs or is unknown (list: ${args.sourceFile}, line ${r.line})` };
+              }),
+              skipDuplicates: true,
+            });
+          }
+        }
+        await tx.handicap.createMany({
+          data: r.handicaps.map((h) => ({
+            playerId, listId: list.id, value: h.value, category: h.category,
+            validUntil: r.validUntil ? new Date(r.validUntil + "T00:00:00Z") : null,
+            enabled: r.enabled, club: r.club,
+          })),
+        });
+        handicaps += r.handicaps.length;
+      }
+      return { committeeId: committee.id, created, linked, flagged, handicaps };
+    },
+    { timeout: 120_000, maxWait: 20_000 },
+  );
+}

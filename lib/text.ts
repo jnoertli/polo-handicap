@@ -32,5 +32,24 @@ export const CATEGORY_LABEL: Record<string, string> = {
   MEN: "Men",
   WOMEN: "Women",
   ARENA: "Arena",
+  MIXED: "Mixed",
   UNSPECIFIED: "",
 };
+
+/** Namensteile: ohne Akzente, klein, ohne Apostrophe/Satzzeichen (Bindestrich bleibt). */
+export function nameTokens(s: string): string[] {
+  const t = s
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/['\u2019`\u00b4]/g, "")
+    .replace(/[^a-z0-9\- ]+/g, " ")
+    .split(/\s+/)
+    .filter(Boolean);
+  return [...new Set(t)];
+}
+
+/** Sortierte Namensteile: "Abbott William Keith" und "William Keith Abbott" ergeben denselben Schlüssel. */
+export function nameKey(s: string): string {
+  return nameTokens(s).sort().join(" ");
+}
