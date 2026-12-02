@@ -63,3 +63,51 @@ export function cleanNationality(raw: string | null | undefined): string | null 
   const s = (raw ?? "").trim();
   return s === "" ? null : (NATIONALITY[s] ?? s);
 }
+
+// Gleiche Länder unter verschiedenen Schreibweisen (Code, Landessprachen) auf einen Schlüssel bringen.
+const COUNTRY_ALIASES: string[][] = [
+  ["ch", "che", "sui", "suiza", "schweiz", "switzerland", "suisse", "svizzera"],
+  ["de", "deu", "ger", "alemania", "deutschland", "germany", "allemagne", "germania"],
+  ["at", "aut", "austria", "osterreich", "österreich", "autriche"],
+  ["ar", "arg", "argentina", "argentinien"],
+  ["it", "ita", "italia", "italy", "italien", "italie"],
+  ["gb", "gbr", "uk", "england", "united kingdom", "great britain", "reino unido", "grossbritannien"],
+  ["us", "usa", "united states", "estados unidos", "vereinigte staaten"],
+  ["es", "esp", "espana", "españa", "spain", "spanien"],
+  ["fr", "fra", "francia", "france", "frankreich"],
+  ["br", "bra", "brasil", "brazil", "brasilien"],
+  ["cl", "chl", "chi", "chile"],
+  ["mx", "mex", "mexico", "méxico", "mexiko"],
+  ["au", "aus", "australia", "australien"],
+  ["nz", "nzl", "new zealand", "neuseeland"],
+  ["in", "ind", "india", "indien"],
+  ["ae", "uae", "are", "united arab emirates", "emiratos arabes unidos"],
+  ["pt", "prt", "por", "portugal"],
+  ["nl", "nld", "ned", "netherlands", "holland", "niederlande"],
+  ["be", "bel", "belgium", "belgien"],
+  ["za", "zaf", "rsa", "south africa", "sudafrica", "südafrika"],
+  ["ca", "can", "canada", "kanada"],
+  ["uy", "ury", "uruguay"],
+  ["pe", "per", "peru"],
+  ["co", "col", "colombia", "kolumbien"],
+  ["ru", "rus", "russia", "russland"],
+  ["ie", "irl", "ireland", "irland"],
+  ["pk", "pak", "pakistan"],
+  ["se", "swe", "sweden", "schweden"],
+  ["dk", "dnk", "den", "denmark", "danemark", "dänemark"],
+];
+
+/** Mögliche Länder einer Nationalitätsangabe (auch "ARG/ITA"), als normalisierte Schlüssel. */
+export function nationalityKeys(raw: string | null | undefined): string[] {
+  if (!raw) return [];
+  return raw
+    .split(/[\/,;&]|\bund\b|\band\b/i)
+    .map((p) => p.trim().toLowerCase())
+    .filter(Boolean)
+    .map((p) => COUNTRY_ALIASES.find((a) => a.includes(p))?.[0] ?? p);
+}
+
+export function nationalitiesAgree(a: string | null | undefined, b: string | null | undefined): boolean {
+  const x = nationalityKeys(a), y = nationalityKeys(b);
+  return x.some((k) => y.includes(k));
+}

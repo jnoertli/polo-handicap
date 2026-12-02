@@ -1,6 +1,6 @@
 import type { HandicapCategory, Prisma, PrismaClient } from "@prisma/client";
 import { nameKey, normalize } from "../text";
-import { cleanNationality, parseBirthYear, parseBool, parseDate, parseHandicap } from "./values";
+import { cleanNationality, nationalitiesAgree, parseBirthYear, parseBool, parseDate, parseHandicap } from "./values";
 import type { Table } from "./table";
 
 export const CATEGORIES: HandicapCategory[] = ["GENERAL", "MIXED", "MEN", "WOMEN", "ARENA"];
@@ -160,7 +160,7 @@ export function buildRows(t: Table, m: Mapping): Built {
 
 // ---------- Spieler-Zuordnung ----------
 
-export type KnownPlayer = { id: number; key: string; birthYear: number | null; inCommittee: boolean };
+export type KnownPlayer = { id: number; key: string; birthYear: number | null; nationality: string | null; inCommittee: boolean };
 export type Decision =
   | { type: "link"; playerId: number; why: string }
   | { type: "new"; similar: number[] }; // ähnliche (gleicher Namensschlüssel) → Prüfliste
@@ -176,17 +176,22 @@ export function decide(known: KnownPlayer[], r: Row): Decision {
   if (byYear) return { type: "link", playerId: byYear.id, why: "same name and birth year" };
   const prev = same.filter((k) => k.inCommittee && (k.birthYear === null || r.birthYear === null || k.birthYear === r.birthYear));
   if (prev.length === 1) return { type: "link", playerId: prev[0].id, why: "same name in an earlier list of this committee" };
+  // Geburtsjahr nur auf einer Seite bekannt, Nationalität stimmt überein, genau ein Treffer: derselbe Spieler
+  const partial = same.filter(
+    (k) => (k.birthYear === null) !== (r.birthYear === null) && nationalitiesAgree(k.nationality, r.nationality),
+  );
+  if (partial.length === 1 && same.length === 1) return { type: "link", playerId: partial[0].id, why: "same name and nationality, birth year known on one side only" };
   return { type: "new", similar: same.map((k) => k.id) };
 }
 
 export async function loadKnown(db: PrismaClient | Prisma.TransactionClient, committeeId: number | null): Promise<KnownPlayer[]> {
-  const players = await db.player.findMany({ select: { id: true, nameKey: true, birthYear: true } });
+  const players = await db.player.findMany({ select: { id: true, nameKey: true, birthYear: true, nationality: true } });
   const inC = new Set<number>();
   if (committeeId) {
     const hs = await db.handicap.findMany({ where: { list: { committeeId } }, select: { playerId: true }, distinct: ["playerId"] });
     hs.forEach((h) => inC.add(h.playerId));
   }
-  return players.map((p) => ({ id: p.id, key: p.nameKey, birthYear: p.birthYear, inCommittee: inC.has(p.id) }));
+  return players.map((p) => ({ id: p.id, key: p.nameKey, birthYear: p.birthYear, nationality: p.nationality, inCommittee: inC.has(p.id) }));
 }
 
 export type RowPlan = { line: number; name: string; status: "linked" | "new" | "review"; detail: string };
@@ -197,7 +202,7 @@ export async function planMatches(db: PrismaClient, committeeId: number | null, 
   return rows.map((r, i) => {
     const d = decide(known, r);
     if (d.type === "link") return { line: r.line, name: r.fullName, status: "linked", detail: `existing player (${d.why})` };
-    known.push({ id: -(i + 1), key: r.key, birthYear: r.birthYear, inCommittee: false });
+    known.push({ id: -(i + 1), key: r.key, birthYear: r.birthYear, nationality: r.nationality, inCommittee: false });
     return d.similar.length
       ? { line: r.line, name: r.fullName, status: "review", detail: "new player, similar name exists: flagged for manual review" }
       : { line: r.line, name: r.fullName, status: "new", detail: "new player" };
@@ -257,7 +262,7 @@ export async function saveList(
           });
           playerId = p.id;
           created++;
-          known.push({ id: p.id, key: r.key, birthYear: r.birthYear, inCommittee: true });
+          known.push({ id: p.id, key: r.key, birthYear: r.birthYear, nationality: r.nationality, inCommittee: true });
           if (d.similar.length) {
             flagged++;
             await tx.player.updateMany({ where: { id: { in: d.similar } }, data: { needsReview: true } });
