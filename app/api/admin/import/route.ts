@@ -33,7 +33,8 @@ export async function POST(req: Request) {
       return Response.json({
         sourceFile: file.name,
         headers: table.headers,
-        sample: table.rows.slice(0, 5),
+        sample: table.rows.slice(0, /\.(pdf|docx)$/i.test(file.name) ? 500 : 5),
+        fromDocument: /\.(pdf|docx)$/i.test(file.name),
         rowCount: table.rows.length,
         standDate: table.standDate,
         guessed: guessMapping(table.headers),

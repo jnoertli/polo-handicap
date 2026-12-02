@@ -11,7 +11,7 @@ type Mapping = {
   clubColumn?: string; nationalityColumn?: string; birthColumn?: string; validUntilColumn?: string; enabledColumn?: string;
 };
 type Committee = { id: number; country: string; countryCode: string; abbreviation: string; name: string; mapping: Mapping | null };
-type Parsed = { sourceFile: string; headers: string[]; sample: string[][]; rowCount: number; standDate: string | null; guessed: Mapping; committees: Committee[] };
+type Parsed = { fromDocument: boolean; sourceFile: string; headers: string[]; sample: string[][]; rowCount: number; standDate: string | null; guessed: Mapping; committees: Committee[] };
 type W = { line: number; name: string; text: string };
 type Preview = {
   players: number; handicaps: number; skipped: W[]; notes: W[];
@@ -104,13 +104,13 @@ export default function ImportWizard({ fip, onUnauthorized }: { fip: FipOption[]
 
   return (
     <div className="mt-4">
-      <h2 className="text-lg font-semibold">Import a handicap list (.xlsx or .csv)</h2>
+      <h2 className="text-lg font-semibold">Import a handicap list (.xlsx, .csv, .pdf or .docx)</h2>
       <p className="mt-1 text-sm text-slate-600">
         One list belongs to exactly one committee and counts only for that country. Nothing is written before you confirm the preview.
       </p>
 
       <div className="mt-4 flex flex-wrap items-center gap-3">
-        <input type="file" accept=".xlsx,.csv" disabled={busy}
+        <input type="file" accept=".xlsx,.csv,.pdf,.docx" disabled={busy}
           onChange={(e) => { setFile(e.target.files?.[0] ?? null); setParsed(null); setPreview(null); setMsg(null); setDone(false); }} />
         <button onClick={check} disabled={!file || busy} className={btn2}>Read file</button>
       </div>
@@ -182,7 +182,12 @@ export default function ImportWizard({ fip, onUnauthorized }: { fip: FipOption[]
               <button className={btn2} onClick={() => { const c = CATS.find((x) => !usedCats.has(x)); if (c) setM({ handicaps: [...mapping.handicaps, { column: parsed.headers[0], category: c }] }); }} disabled={usedCats.size >= CATS.length}>+ Add handicap column</button>
             </div>
 
-            <div className="mt-5 overflow-x-auto rounded-xl border border-slate-200 bg-white">
+            {parsed.fromDocument && (
+              <p className="mt-5 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
+                The table was extracted from a PDF/Word document. Please check the whole table below against your original (names, values, columns) before continuing. Cells that were merged or shifted in the source can be wrong.
+              </p>
+            )}
+            <div className="mt-5 max-h-96 overflow-auto rounded-xl border border-slate-200 bg-white">
               <table className="w-full text-left text-xs">
                 <thead className="bg-slate-50 text-slate-500"><tr>{parsed.headers.map((h) => <th key={h} className="px-2 py-1">{h}</th>)}</tr></thead>
                 <tbody>{parsed.sample.map((r, i) => <tr key={i} className="border-t border-slate-100">{r.map((c, k) => <td key={k} className="px-2 py-1">{c}</td>)}</tr>)}</tbody>
