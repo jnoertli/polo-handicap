@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import SearchBox from "@/components/SearchBox";
 import { Wordmark } from "@/components/Logo";
+import Globe from "@/components/Globe";
 import { getPlayerProfile } from "@/lib/queries";
 import { CATEGORY_LABEL, displayName, flag, formatHandicap } from "@/lib/text";
 
@@ -38,6 +39,19 @@ export default async function PlayerPage({ params }: { params: Promise<{ id: str
         )}
       </section>
 
+      <section className="mt-8">
+        <Globe
+          markers={cards
+            .filter((c) => c.committee.countryCode)
+            .map((c) => ({
+              code: c.committee.countryCode as string,
+              flag: flag(c.committee.countryCode),
+              label: c.committee.abbreviation || c.committee.country,
+              value: c.values.map((v) => formatHandicap(v.value)).join(" / "),
+            }))}
+        />
+      </section>
+
       <section className="mt-8 grid gap-4 sm:grid-cols-2">
         {cards.map((c) => (
           <article key={c.committee.id} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
@@ -49,7 +63,7 @@ export default async function PlayerPage({ params }: { params: Promise<{ id: str
               <div className="text-right">
                 {c.values.map((v) => (
                   <p key={v.category} className="leading-tight">
-                    <span className="text-4xl font-bold text-sky-600">{formatHandicap(v.value)}</span>
+                    <span className="text-4xl font-bold text-brand">{formatHandicap(v.value)}</span>
                     {CATEGORY_LABEL[v.category] && <span className="ml-2 text-sm text-slate-500">{CATEGORY_LABEL[v.category]}</span>}
                   </p>
                 ))}

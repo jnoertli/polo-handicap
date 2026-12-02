@@ -47,4 +47,5 @@ Stand
 • Gebaut und auf Railway deployt: Next.js + Prisma, Healthcheck /api/health, Schema (4 Migrationen), Live-Suche (/api/search), Spielerseite (/player/[id]), Startseite mit Zählern/Chips aus der DB.
 • Admin: /admin (Passwort in Railway-Variable ADMIN_PASSWORD, mind. 12 Zeichen). Upload .xlsx im AAP-Format, Vorschau, dann Speichern. Import-Logik: lib/import-aap.ts, Skript-Variante: scripts/import-aap.ts.
 • AAP-Liste: Komitee Argentinien (AAP). „HCP General“ = Kategorie GENERAL (nicht als Herren gedeutet), „HCP Femenino“ = WOMEN. Quelldatei und Stand werden bei jedem Handicap gespeichert. Listendateien enthalten personenbezogene Daten und kommen nie ins Repo.
-• Nächste Schritte: AAP-Liste über /admin importieren und auf Railway prüfen; Weltkugel mit Markern; Footer-Seiten (About, Data sources); Spalten-Zuordnung pro Komitee und weitere Formate (CSV, PDF, Word) in Phase 2; Schriftlizenzen klären.
+• Weltkugel auf der Spielerseite (components/Globe.tsx, d3-geo, Canvas) in Corporate-Farben; Marker-Positionen von Hand in lib/countries.ts (neue Länder dort ergänzen), Kartendaten in public/world-110m.json.
+• Nächste Schritte: AAP-Liste über /admin importieren und auf Railway prüfen; Footer-Seiten (About, Data sources); Spalten-Zuordnung pro Komitee und weitere Formate (CSV, PDF, Word) in Phase 2; Schriftlizenzen klären.
