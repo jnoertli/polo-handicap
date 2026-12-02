@@ -3,8 +3,8 @@
 import { useState } from "react";
 import { CATEGORY_LABEL, displayName, formatHandicap } from "@/lib/text";
 
-type Cat = "GENERAL" | "MIXED" | "MEN" | "WOMEN" | "ARENA";
-const CATS: Cat[] = ["GENERAL", "MIXED", "MEN", "WOMEN", "ARENA"];
+type Cat = "GENERAL" | "MIXED" | "MEN" | "WOMEN" | "ARENA" | "AMATEUR" | "YOUTH";
+const CATS: Cat[] = ["GENERAL", "MIXED", "MEN", "WOMEN", "ARENA", "AMATEUR", "YOUTH"];
 type Mapping = {
   nameMode: "full" | "split"; nameColumn?: string; lastNameColumn?: string; firstNameColumn?: string;
   handicaps: { column: string; category: Cat }[];
@@ -228,7 +228,7 @@ export default function ImportWizard({ fip, onUnauthorized }: { fip: FipOption[]
                 <th className="px-3 py-2">Name</th><th className="px-3 py-2">Nat.</th><th className="px-3 py-2">Club</th><th className="px-3 py-2">Handicap</th><th className="px-3 py-2">Player</th>
               </tr></thead>
               <tbody>
-                {preview.rows.map((r, i) => (
+                {preview.rows.slice(0, 300).map((r, i) => (
                   <tr key={r.line} className="border-t border-slate-100">
                     <td className="px-3 py-2">{displayName(r.name)}{r.birthYear ? ` (${r.birthYear})` : ""}</td>
                     <td className="px-3 py-2">{r.nationality ?? "–"}</td>
@@ -241,6 +241,7 @@ export default function ImportWizard({ fip, onUnauthorized }: { fip: FipOption[]
             </table>
           </div>
 
+          {preview.rows.length > 300 && <p className="mt-2 text-sm text-slate-500">Showing the first 300 of {preview.rows.length} rows. Warnings above cover all rows.</p>}
           <button onClick={save} disabled={busy} className={`${btn} mt-5`}>Save {preview.players} players to the database</button>
         </section>
       )}

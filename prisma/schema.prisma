@@ -13,6 +13,8 @@ enum HandicapCategory {
   MEN
   WOMEN
   ARENA
+  AMATEUR // z. B. "Amateur" (AAP)
+  YOUTH // z. B. "Juvenil" (AAP)
   UNSPECIFIED // Liste unterscheidet keine Kategorie
 }
 

@@ -3,7 +3,7 @@ import { nameKey, normalize } from "../text";
 import { cleanNationality, nationalitiesAgree, parseBirthYear, parseBool, parseDate, parseHandicap } from "./values";
 import type { Table } from "./table";
 
-export const CATEGORIES: HandicapCategory[] = ["GENERAL", "MIXED", "MEN", "WOMEN", "ARENA"];
+export const CATEGORIES: HandicapCategory[] = ["GENERAL", "MIXED", "MEN", "WOMEN", "ARENA", "AMATEUR", "YOUTH"];
 
 /** Spaltenzuordnung. Spalten werden über ihre Überschrift angesprochen, damit sie bei der nächsten Liste wieder passt. */
 export type Mapping = {
@@ -48,6 +48,8 @@ export function guessMapping(headers: string[]): Mapping {
   add(/(femm|femen|women|damen|ladies)/i, "WOMEN");
   add(/(men$|herren|masc)/i, "MEN");
   add(/arena/i, "ARENA");
+  add(/amateur/i, "AMATEUR");
+  add(/(juvenil|youth|junior)/i, "YOUTH");
   // "HCP General" nicht zusätzlich als reines "HCP" doppeln
   return {
     nameMode: last && first ? "split" : "full",
@@ -59,7 +61,7 @@ export function guessMapping(headers: string[]): Mapping {
     nationalityColumn: find(/(national|nazion|paese|country)/i),
     birthColumn: find(/(birth|geburt|nacimiento|nascita|nato)/i),
     validUntilColumn: find(/(bis|until|valid to|vencim|scadenza)/i),
-    enabledColumn: find(/(habilitad|enabled|aktiv|active)/i),
+    enabledColumn: find(/(habilitad|enabled|eligible|aktiv|active)/i),
   };
 }
 
@@ -238,19 +240,22 @@ export async function saveList(
 
       const known = await loadKnown(tx, committee.id);
       let created = 0, linked = 0, flagged = 0, handicaps = 0;
+      const pending: Prisma.HandicapCreateManyInput[] = [];
       for (const r of args.rows) {
         const d = decide(known, r);
         let playerId: number;
         if (d.type === "link") {
           playerId = d.playerId;
           linked++;
-          const p = await tx.player.findUniqueOrThrow({ where: { id: playerId } });
+          const k = known.find((x) => x.id === playerId)!;
           // Fehlende Angaben ergänzen, vorhandene nie überschreiben
           const fill: Prisma.PlayerUpdateInput = {};
-          if (p.birthYear === null && r.birthYear !== null) fill.birthYear = r.birthYear;
-          if (!p.nationality && r.nationality) fill.nationality = r.nationality;
-          if (Object.keys(fill).length) await tx.player.update({ where: { id: playerId }, data: fill });
-          const k = known.find((x) => x.id === playerId)!;
+          if (k.birthYear === null && r.birthYear !== null) fill.birthYear = r.birthYear;
+          if (!k.nationality && r.nationality) fill.nationality = r.nationality;
+          if (Object.keys(fill).length) {
+            await tx.player.update({ where: { id: playerId }, data: fill });
+            if (fill.nationality) k.nationality = r.nationality;
+          }
           k.inCommittee = true;
           if (k.birthYear === null && r.birthYear !== null) k.birthYear = r.birthYear;
         } else {
@@ -268,24 +273,25 @@ export async function saveList(
             await tx.player.updateMany({ where: { id: { in: d.similar } }, data: { needsReview: true } });
             await tx.duplicateCandidate.createMany({
               data: d.similar.map((s) => {
-                const [a, b] = [s, p.id].sort();
+                const [a, b] = [s, p.id].sort((m, n) => m - n);
                 return { playerAId: a, playerBId: b, reason: `Same name parts "${r.key}", birth year differs or is unknown (list: ${args.sourceFile}, line ${r.line})` };
               }),
               skipDuplicates: true,
             });
           }
         }
-        await tx.handicap.createMany({
-          data: r.handicaps.map((h) => ({
+        for (const h of r.handicaps) {
+          pending.push({
             playerId, listId: list.id, value: h.value, category: h.category,
             validUntil: r.validUntil ? new Date(r.validUntil + "T00:00:00Z") : null,
             enabled: r.enabled, club: r.club,
-          })),
-        });
+          });
+        }
         handicaps += r.handicaps.length;
       }
+      for (let i = 0; i < pending.length; i += 1000) await tx.handicap.createMany({ data: pending.slice(i, i + 1000) });
       return { committeeId: committee.id, created, linked, flagged, handicaps };
     },
-    { timeout: 120_000, maxWait: 20_000 },
+    { timeout: 600_000, maxWait: 20_000 },
   );
 }

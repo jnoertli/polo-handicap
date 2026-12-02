@@ -32,6 +32,8 @@ export const CATEGORY_LABEL: Record<string, string> = {
   MEN: "Men",
   WOMEN: "Women",
   ARENA: "Arena",
+  AMATEUR: "Amateur",
+  YOUTH: "Youth",
   MIXED: "Mixed",
   UNSPECIFIED: "",
 };
