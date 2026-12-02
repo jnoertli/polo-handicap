@@ -7,7 +7,15 @@ import type { Feature, FeatureCollection, Geometry } from "geojson";
 import type { Topology } from "topojson-specification";
 import { COUNTRY_GEO } from "@/lib/countries";
 
-export type GlobeMarker = { code: string; flag: string; label: string; value: string };
+export type GlobeMarker = {
+  code: string;
+  flag: string;
+  label: string;
+  /** Handicap-Wert. Ohne Wert wird ein kleiner Marker gezeichnet (Verzeichnis). */
+  value?: string;
+  /** Aus Platzgründen werden Marker mit niedrigerem Rang bei Überlappung ausgeblendet. */
+  rank?: number;
+};
 
 // Corporate Design Standing Rock: Schwarz, Weiß und Orange #ff5800.
 const OCEAN = "#0d0d0d";
@@ -15,34 +23,36 @@ const LAND = "#4a1d06";
 const LAND_ACTIVE = "#ff5800";
 const BORDER = "#0d0d0d";
 
-type Pos = { m: GlobeMarker; x: number; y: number; visible: boolean };
-
-export default function Globe({ markers }: { markers: GlobeMarker[] }) {
+export default function Globe({
+  markers,
+  center,
+  label,
+}: {
+  markers: GlobeMarker[];
+  /** Startposition [Längengrad, Breitengrad]; ohne Angabe: Mitte der Marker. */
+  center?: [number, number];
+  label?: string;
+}) {
   const wrap = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
+  const markerEls = useRef<(HTMLDivElement | null)[]>([]);
   const [size, setSize] = useState(0);
-  const [world, setWorld] = useState<FeatureCollection<Geometry, { name?: string }> | null>(null);
-  const [positions, setPositions] = useState<Pos[]>([]);
+  const [world, setWorld] = useState<FeatureCollection<Geometry> | null>(null);
   const rotation = useRef<[number, number]>([0, -15]);
   const dragging = useRef<{ x: number; y: number; r: [number, number] } | null>(null);
 
   const placed = useMemo(
-    () => markers.filter((m) => COUNTRY_GEO[m.code.toUpperCase()]),
+    () => markers.filter((m) => COUNTRY_GEO[m.code.toUpperCase()]).map((m, i) => ({ m, i, geo: COUNTRY_GEO[m.code.toUpperCase()] })),
     [markers],
   );
-  const activeIds = useMemo(
-    () => new Set(placed.map((m) => COUNTRY_GEO[m.code.toUpperCase()].id)),
-    [placed],
-  );
+  const activeIds = useMemo(() => new Set(placed.map((p) => p.geo.id)), [placed]);
 
   useEffect(() => {
     let alive = true;
     fetch("/world-110m.json")
       .then((r) => r.json())
       .then((t: Topology) => {
-        if (!alive) return;
-        const fc = feature(t, t.objects.countries) as unknown as FeatureCollection<Geometry, { name?: string }>;
-        setWorld(fc);
+        if (alive) setWorld(feature(t, t.objects.countries) as unknown as FeatureCollection<Geometry>);
       })
       .catch(() => {});
     return () => { alive = false; };
@@ -55,15 +65,12 @@ export default function Globe({ markers }: { markers: GlobeMarker[] }) {
     return () => ro.disconnect();
   }, []);
 
-  // Startposition: Mitte der Marker, damit sie sichtbar sind.
   useEffect(() => {
+    if (center) { rotation.current = [-center[0], -center[1]]; return; }
     if (!placed.length) return;
-    const c = geoCentroid({
-      type: "MultiPoint",
-      coordinates: placed.map((m) => [COUNTRY_GEO[m.code.toUpperCase()].lon, COUNTRY_GEO[m.code.toUpperCase()].lat]),
-    });
+    const c = geoCentroid({ type: "MultiPoint", coordinates: placed.map((p) => [p.geo.lon, p.geo.lat]) });
     rotation.current = [-c[0], Math.max(-35, Math.min(35, -c[1]))];
-  }, [placed]);
+  }, [placed, center]);
 
   useEffect(() => {
     const cv = canvas.current;
@@ -80,6 +87,8 @@ export default function Globe({ markers }: { markers: GlobeMarker[] }) {
     const path = geoPath(projection, ctx);
     const grat = geoGraticule10();
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    // Wichtigste zuerst: bei Überlappung gewinnt der kleinere Rang.
+    const order = [...placed].sort((a, b) => (a.m.rank ?? 99) - (b.m.rank ?? 99) || a.i - b.i);
     let raf = 0;
     let last = performance.now();
 
@@ -91,11 +100,9 @@ export default function Globe({ markers }: { markers: GlobeMarker[] }) {
       const g = ctx as CanvasRenderingContext2D;
       g.clearRect(0, 0, size, size);
 
-      // Kugel
       g.beginPath(); path({ type: "Sphere" }); g.fillStyle = OCEAN; g.fill();
       g.beginPath(); path(grat); g.strokeStyle = "rgba(255,255,255,0.06)"; g.lineWidth = 0.5; g.stroke();
 
-      // Länder
       for (const f of world!.features) {
         g.beginPath(); path(f as Feature);
         g.fillStyle = activeIds.has(String(f.id)) ? LAND_ACTIVE : LAND;
@@ -103,21 +110,31 @@ export default function Globe({ markers }: { markers: GlobeMarker[] }) {
         g.strokeStyle = BORDER; g.lineWidth = 0.6; g.stroke();
       }
 
-      // Rand und leichter Glanz
       g.beginPath(); path({ type: "Sphere" }); g.strokeStyle = "rgba(255,88,0,0.7)"; g.lineWidth = 1.5; g.stroke();
       const shade = g.createRadialGradient(size * 0.38, size * 0.32, radius * 0.1, size / 2, size / 2, radius);
       shade.addColorStop(0, "rgba(255,255,255,0.10)"); shade.addColorStop(1, "rgba(0,0,0,0.35)");
       g.beginPath(); path({ type: "Sphere" }); g.fillStyle = shade; g.fill();
 
-      // Markerpositionen
-      const center: [number, number] = [-rotation.current[0], -rotation.current[1]];
-      setPositions(
-        placed.map((m) => {
-          const geo = COUNTRY_GEO[m.code.toUpperCase()];
-          const p = projection([geo.lon, geo.lat]) ?? [0, 0];
-          return { m, x: p[0], y: p[1], visible: geoDistance(center, [geo.lon, geo.lat]) < Math.PI / 2 - 0.12 };
-        }),
-      );
+      // Marker direkt im DOM positionieren (kein React-Rendering pro Bild).
+      const mid: [number, number] = [-rotation.current[0], -rotation.current[1]];
+      const taken: { x: number; y: number; w: number; h: number }[] = [];
+      for (const p of order) {
+        const el = markerEls.current[p.i];
+        if (!el) continue;
+        const pt = projection([p.geo.lon, p.geo.lat]);
+        const front = pt && geoDistance(mid, [p.geo.lon, p.geo.lat]) < Math.PI / 2 - 0.12;
+        let show = !!front;
+        if (show && pt) {
+          const big = p.m.value !== undefined;
+          const w = big ? 70 : 12 + (p.m.label.length + 3) * 6.5;
+          const h = big ? 48 : 20;
+          const r = { x: pt[0] - w / 2, y: pt[1] - h, w, h };
+          if (taken.some((t) => r.x < t.x + t.w + 2 && r.x + r.w + 2 > t.x && r.y < t.y + t.h + 2 && r.y + r.h + 2 > t.y)) show = false;
+          else taken.push(r);
+          el.style.transform = `translate(${pt[0]}px, ${pt[1]}px) translate(-50%, -100%)`;
+        }
+        el.style.visibility = show ? "visible" : "hidden";
+      }
       raf = requestAnimationFrame(draw);
     }
     raf = requestAnimationFrame(draw);
@@ -143,19 +160,31 @@ export default function Globe({ markers }: { markers: GlobeMarker[] }) {
         style={{ width: size || "100%", height: size || undefined, aspectRatio: "1 / 1" }}
         onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
         role="img"
-        aria-label={`Globe with handicaps: ${placed.map((m) => `${m.label} ${m.value}`).join(", ")}`}
+        aria-label={label ?? `Globe with handicaps: ${placed.map((p) => `${p.m.label} ${p.m.value ?? ""}`).join(", ")}`}
       >
         <canvas ref={canvas} style={{ width: size, height: size }} className="block rounded-full" />
-        {positions.filter((p) => p.visible).map((p) => (
-          <div
-            key={p.m.code + p.m.label}
-            className="pointer-events-none absolute -translate-x-1/2 -translate-y-full rounded-xl border-2 border-brand bg-white px-2.5 py-1 text-center shadow-md"
-            style={{ left: p.x, top: p.y }}
-          >
-            <div className="whitespace-nowrap text-xs font-semibold text-slate-600">{p.m.flag} {p.m.label}</div>
-            <div className="text-xl font-extrabold leading-none text-brand">{p.m.value}</div>
-          </div>
-        ))}
+        <div className="pointer-events-none absolute inset-0">
+          {placed.map((p) =>
+            p.m.value !== undefined ? (
+              <div
+                key={p.i}
+                ref={(el) => { markerEls.current[p.i] = el; }}
+                className="absolute left-0 top-0 invisible rounded-xl border-2 border-brand bg-white px-2.5 py-1 text-center shadow-md"
+              >
+                <div className="whitespace-nowrap text-xs font-semibold text-slate-600">{p.m.flag} {p.m.label}</div>
+                <div className="text-xl font-extrabold leading-none text-brand">{p.m.value}</div>
+              </div>
+            ) : (
+              <div
+                key={p.i}
+                ref={(el) => { markerEls.current[p.i] = el; }}
+                className="absolute left-0 top-0 invisible whitespace-nowrap rounded-full border border-brand bg-white px-1.5 py-0.5 text-[10px] font-bold leading-none text-slate-800 shadow"
+              >
+                {p.m.flag} {p.m.label}
+              </div>
+            ),
+          )}
+        </div>
       </div>
     </div>
   );
