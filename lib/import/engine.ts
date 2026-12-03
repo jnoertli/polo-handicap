@@ -43,26 +43,34 @@ export function guessMapping(headers: string[]): Mapping {
     const c = headers.find((h) => re.test(h) && !handicaps.some((x) => x.column === h));
     if (c) handicaps.push({ column: c, category });
   };
-  add(/(general|handicap|hcp|hdcp)$/i, "GENERAL");
+  add(/(general|handicap|hcp|hdcp|h'?cap)$/i, "GENERAL");
   add(/(misto|mixed|mixto)/i, "MIXED");
   add(/(femm|femen|women|damen|ladies)/i, "WOMEN");
   add(/(men$|herren|masc)/i, "MEN");
   add(/arena/i, "ARENA");
   add(/amateur/i, "AMATEUR");
   add(/(juvenil|youth|junior)/i, "YOUTH");
-  // "HCP General" nicht zusätzlich als reines "HCP" doppeln
-  return {
+  const res: Mapping = {
     nameMode: last && first ? "split" : "full",
     nameColumn: full ?? (last && first ? undefined : headers[0]),
     lastNameColumn: last,
     firstNameColumn: first,
     handicaps,
-    clubColumn: find(/^(club|verein)$/i),
+    clubColumn: find(/^(clubs?|verein)$/i),
     nationalityColumn: find(/(national|nazion|paese|country)/i),
     birthColumn: find(/(birth|geburt|nacimiento|nascita|nato)/i),
     validUntilColumn: find(/(bis|until|valid to|vencim|scadenza)/i),
     enabledColumn: find(/(habilitad|enabled|eligible|aktiv|active)/i),
   };
+  // "Name" gefolgt von einer unbenannten Spalte: Vorname und Nachname stehen getrennt
+  const fi = full ? headers.indexOf(full) : -1;
+  if (!last && !first && fi >= 0 && /^\(column \d+\)$/.test(headers[fi + 1] ?? "")) {
+    res.nameMode = "split";
+    res.firstNameColumn = full;
+    res.lastNameColumn = headers[fi + 1];
+    res.nameColumn = undefined;
+  }
+  return res;
 }
 
 export type Row = {
@@ -91,7 +99,7 @@ export function buildRows(t: Table, m: Mapping): Built {
   const rows: Row[] = [];
   const skipped: Warning[] = [];
   const notes: Warning[] = [];
-  const seen = new Map<string, number>();
+  const seen = new Map<string, number>(); // dupKey → Index in rows
 
   t.rows.forEach((r, i) => {
     const line = t.lines[i];
@@ -141,17 +149,29 @@ export function buildRows(t: Table, m: Mapping): Built {
 
     const key = nameKey(full);
     const dupKey = `${key}|${birthYear ?? ""}`;
-    if (seen.has(dupKey)) {
-      skipped.push({ line, name: full, text: `Same name and birth year as line ${seen.get(dupKey)} in this file. Skipped, please check the source.` });
-      return;
+    const club = clubRaw && !/^no informado$/i.test(clubRaw) ? clubRaw : null;
+    const prevIdx = seen.get(dupKey);
+    if (prevIdx !== undefined) {
+      const prev = rows[prevIdx];
+      const same = (a: string | null, b: string | null) => {
+        const x = (a ?? "").toLowerCase(), y = (b ?? "").toLowerCase();
+        return !x || !y || x === y || x.includes(y) || y.includes(x);
+      };
+      const sameValues = prev.handicaps.length === handicaps.length && prev.handicaps.every((h) => handicaps.some((g) => g.category === h.category && g.value === h.value));
+      if (sameValues && same(prev.club, club)) {
+        skipped.push({ line, name: full, text: `Listed twice with identical handicap (see line ${prev.line}). Second entry skipped.` });
+        return;
+      }
+      notes.push({ line, name: full, text: `Same name as line ${prev.line} but different handicap or club. Kept as a separate player and flagged for manual review.` });
+    } else {
+      seen.set(dupKey, rows.length);
     }
-    seen.set(dupKey, line);
 
     rows.push({
       line, fullName: full, firstName: first, lastName: last, searchName: normalize(full), key,
       nationality: cleanNationality(get(r, m.nationalityColumn)),
       birthYear,
-      club: clubRaw && !/^no informado$/i.test(clubRaw) ? clubRaw : null,
+      club,
       validUntil,
       enabled: enabled === undefined ? null : enabled,
       handicaps,
@@ -256,7 +276,6 @@ export async function saveList(
             await tx.player.update({ where: { id: playerId }, data: fill });
             if (fill.nationality) k.nationality = r.nationality;
           }
-          k.inCommittee = true;
           if (k.birthYear === null && r.birthYear !== null) k.birthYear = r.birthYear;
         } else {
           const p = await tx.player.create({
@@ -267,7 +286,7 @@ export async function saveList(
           });
           playerId = p.id;
           created++;
-          known.push({ id: p.id, key: r.key, birthYear: r.birthYear, nationality: r.nationality, inCommittee: true });
+          known.push({ id: p.id, key: r.key, birthYear: r.birthYear, nationality: r.nationality, inCommittee: false });
           if (d.similar.length) {
             flagged++;
             await tx.player.updateMany({ where: { id: { in: d.similar } }, data: { needsReview: true } });
