@@ -1,6 +1,27 @@
 import { prisma } from "@/lib/prisma";
 import { normalize } from "@/lib/text";
 
+type WithList = { listId: number; list: { committeeId: number; validFrom: Date } };
+
+/**
+ * Pro Komitee: die aktuell gültige Liste (neueste mit "Gültig ab" bis heute) und die nächste angekündigte Liste.
+ * Gibt es noch keine gültige, gilt die nächste angekündigte als Hauptliste.
+ */
+export function pickLists<T extends WithList>(hs: T[], now = new Date()) {
+  const byC = new Map<number, Map<number, T[]>>();
+  for (const h of hs) {
+    const lists = byC.get(h.list.committeeId) ?? new Map<number, T[]>();
+    lists.set(h.listId, [...(lists.get(h.listId) ?? []), h]);
+    byC.set(h.list.committeeId, lists);
+  }
+  return [...byC.values()].map((lists) => {
+    const all = [...lists.values()].sort((a, b) => b[0].list.validFrom.getTime() - a[0].list.validFrom.getTime());
+    const current = all.find((l) => l[0].list.validFrom <= now);
+    const future = all.filter((l) => l[0].list.validFrom > now).pop(); // nächstliegende
+    return current ? { main: current, upcoming: future ?? null, mainIsUpcoming: false } : { main: future as T[], upcoming: null, mainIsUpcoming: true };
+  });
+}
+
 export type SearchHit = {
   id: number;
   name: string;
@@ -26,20 +47,14 @@ export async function searchPlayers(q: string, limit = 8): Promise<SearchHit[]> 
   });
 
   return players.map((p) => {
-    const seen = new Set<string>();
-    const handicaps = p.handicaps
-      .filter((h) => {
-        const k = `${h.list.committeeId}:${h.category}`;
-        if (seen.has(k)) return false; // nur die neueste Liste je Komitee und Kategorie
-        seen.add(k);
-        return true;
-      })
-      .map((h) => ({
+    const handicaps = pickLists(p.handicaps).flatMap(({ main }) =>
+      main.map((h) => ({
         committee: h.list.committee.abbreviation || h.list.committee.name,
         countryCode: h.list.committee.countryCode,
         category: h.category,
         value: h.value,
-      }));
+      })),
+    );
     return { id: p.id, name: p.fullName, nationality: p.nationality, handicaps };
   });
 }
@@ -68,24 +83,24 @@ export async function getPlayerProfile(id: number) {
   });
   if (!player) return null;
 
-  // Pro Komitee die neueste Liste; alle Kategorien dieser Liste.
-  const byCommittee = new Map<number, typeof player.handicaps>();
-  for (const h of player.handicaps) {
-    const cur = byCommittee.get(h.list.committeeId);
-    if (!cur) byCommittee.set(h.list.committeeId, [h]);
-    else if (cur[0].listId === h.listId) cur.push(h);
-  }
-  const cards = [...byCommittee.values()].map((hs) => {
+  const cards = pickLists(player.handicaps).map(({ main: hs, upcoming, mainIsUpcoming }) => {
     const { list } = hs[0];
     return {
       committee: list.committee,
       validFrom: list.validFrom,
+      note: list.note,
       sourceFile: list.sourceFile,
       isTestData: list.isTestData,
+      mainIsUpcoming,
       club: hs.find((h) => h.club)?.club ?? null,
       validUntil: hs.find((h) => h.validUntil)?.validUntil ?? null,
       enabled: hs.find((h) => h.enabled !== null)?.enabled ?? null,
       values: hs.map((h) => ({ category: h.category, value: h.value })),
+      upcoming: upcoming && {
+        validFrom: upcoming[0].list.validFrom,
+        note: upcoming[0].list.note,
+        values: upcoming.map((h) => ({ category: h.category, value: h.value })),
+      },
     };
   });
   cards.sort((a, b) => a.committee.country.localeCompare(b.committee.country));

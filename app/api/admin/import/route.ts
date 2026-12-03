@@ -12,6 +12,7 @@ type Config = {
   step: "parse" | "preview" | "commit";
   committee?: ({ id: number } | { country: string; countryCode: string; abbreviation: string; name: string; website?: string }) | null;
   validFrom?: string;
+  note?: string;
   mapping?: Mapping;
 };
 
@@ -76,7 +77,7 @@ export async function POST(req: Request) {
       if (!/^[A-Z]{2}$/.test(code) || !c.country.trim() || !c.name.trim()) return Response.json({ error: "Country, ISO code (2 letters) and committee name are required." }, { status: 400 });
       committee = { country: c.country.trim(), countryCode: code, abbreviation: c.abbreviation.trim(), name: c.name.trim(), website: c.website?.trim() || null };
     }
-    const saved = await saveList(prisma, { committee, validFrom: cfg.validFrom, sourceFile: file.name, mapping, rows: built.rows });
+    const saved = await saveList(prisma, { committee, validFrom: cfg.validFrom, sourceFile: file.name, note: cfg.note, mapping, rows: built.rows });
     return Response.json({ saved });
   } catch (e) {
     return Response.json({ error: e instanceof Error ? e.message : "Import failed." }, { status: 422 });

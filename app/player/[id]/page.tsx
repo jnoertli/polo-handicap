@@ -71,15 +71,26 @@ export default async function PlayerPage({ params }: { params: Promise<{ id: str
             </div>
             <dl className="mt-4 space-y-1 text-sm">
               {c.club && <div><dt className="inline text-slate-500">Club: </dt><dd className="inline font-medium">{c.club}</dd></div>}
-              <div><dt className="inline text-slate-500">List as of: </dt><dd className="inline">{fmt(c.validFrom)}</dd></div>
+              <div><dt className="inline text-slate-500">{c.mainIsUpcoming ? "Valid from: " : "List as of: "}</dt><dd className="inline">{fmt(c.validFrom)}</dd></div>
+              {c.note && <p className="text-slate-600">{c.note}</p>}
               {c.validUntil && <div><dt className="inline text-slate-500">Valid until: </dt><dd className="inline">{fmt(c.validUntil)}</dd></div>}
               {c.enabled !== null && (
                 <p className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold ${c.enabled ? "bg-emerald-50 text-emerald-800" : "bg-slate-100 text-slate-600"}`}>
                   {c.enabled ? "Eligible to play" : "Not eligible (expired)"}
                 </p>
               )}
+              {c.mainIsUpcoming && <p className="inline-block rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-900">Not yet in force</p>}
               {c.isTestData && <p className="inline-block rounded-full bg-red-50 px-2.5 py-0.5 text-xs font-semibold text-red-800">Test data</p>}
             </dl>
+            {c.upcoming && (
+              <div className="mt-4 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
+                <p className="font-semibold">
+                  From {fmt(c.upcoming.validFrom)}:{" "}
+                  {c.upcoming.values.map((v) => `${formatHandicap(v.value)}${CATEGORY_LABEL[v.category] ? " " + CATEGORY_LABEL[v.category] : ""}`).join(" · ")}
+                </p>
+                {c.upcoming.note && <p className="mt-0.5">{c.upcoming.note}</p>}
+              </div>
+            )}
           </article>
         ))}
       </section>

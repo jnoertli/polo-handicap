@@ -43,6 +43,7 @@ export default function ImportWizard({ fip, onUnauthorized }: { fip: FipOption[]
   const [committeeId, setCommitteeId] = useState<string>("new");
   const [newC, setNewC] = useState({ country: "", countryCode: "", abbreviation: "", name: "", website: "" });
   const [validFrom, setValidFrom] = useState("");
+  const [note, setNote] = useState("");
   const [preview, setPreview] = useState<Preview | null>(null);
   const [msg, setMsg] = useState<{ kind: "error" | "ok"; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -90,7 +91,7 @@ export default function ImportWizard({ fip, onUnauthorized }: { fip: FipOption[]
   }
 
   async function save() {
-    const d = await call("commit", { committee: committeeCfg(), validFrom, mapping });
+    const d = await call("commit", { committee: committeeCfg(), validFrom, note, mapping });
     if (d?.saved) {
       setDone(true);
       setMsg({ kind: "ok", text: `Saved: ${d.saved.created} new players, ${d.saved.linked} matched to existing players, ${d.saved.flagged} flagged for manual review, ${d.saved.handicaps} handicaps.` });
@@ -141,6 +142,8 @@ export default function ImportWizard({ fip, onUnauthorized }: { fip: FipOption[]
             )}
             <label className="mt-4 block text-sm"><span className="text-slate-600">List valid from * {parsed.standDate ? "(taken from “Stand:” in the file)" : "(not stated in the file, please enter the date the committee gives)"}</span>
               <input type="date" className={`${input} max-w-xs`} value={validFrom} onChange={(e) => { setValidFrom(e.target.value); }} /></label>
+            <label className="mt-4 block text-sm"><span className="text-slate-600">Note on this list (optional, shown on player pages, e.g. “Announced for the 2027 season”)</span>
+              <input className={input} maxLength={200} value={note} onChange={(e) => setNote(e.target.value)} /></label>
             <p className="mt-2 text-sm text-slate-500">Source stored with every handicap: <b>{parsed.sourceFile}</b></p>
           </section>
 

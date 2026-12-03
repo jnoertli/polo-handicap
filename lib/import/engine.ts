@@ -182,7 +182,7 @@ export function buildRows(t: Table, m: Mapping): Built {
 
 // ---------- Spieler-Zuordnung ----------
 
-export type KnownPlayer = { id: number; key: string; birthYear: number | null; nationality: string | null; inCommittee: boolean };
+export type KnownPlayer = { id: number; key: string; birthYear: number | null; nationality: string | null; inCommittee: boolean; clubs?: string[] };
 export type Decision =
   | { type: "link"; playerId: number; why: string }
   | { type: "new"; similar: number[] }; // ähnliche (gleicher Namensschlüssel) → Prüfliste
@@ -198,6 +198,12 @@ export function decide(known: KnownPlayer[], r: Row): Decision {
   if (byYear) return { type: "link", playerId: byYear.id, why: "same name and birth year" };
   const prev = same.filter((k) => k.inCommittee && (k.birthYear === null || r.birthYear === null || k.birthYear === r.birthYear));
   if (prev.length === 1) return { type: "link", playerId: prev[0].id, why: "same name in an earlier list of this committee" };
+  if (prev.length > 1 && r.club) {
+    // Mehrere gleichnamige Spieler im Komitee: nur über denselben Club eindeutig
+    const rc = r.club.toLowerCase();
+    const byClub = prev.filter((k) => k.clubs?.some((c) => c === rc || c.includes(rc) || rc.includes(c)));
+    if (byClub.length === 1) return { type: "link", playerId: byClub[0].id, why: "same name and club in an earlier list of this committee" };
+  }
   // Geburtsjahr nur auf einer Seite bekannt, Nationalität stimmt überein, genau ein Treffer: derselbe Spieler
   const partial = same.filter(
     (k) => (k.birthYear === null) !== (r.birthYear === null) && nationalitiesAgree(k.nationality, r.nationality),
@@ -208,12 +214,19 @@ export function decide(known: KnownPlayer[], r: Row): Decision {
 
 export async function loadKnown(db: PrismaClient | Prisma.TransactionClient, committeeId: number | null): Promise<KnownPlayer[]> {
   const players = await db.player.findMany({ select: { id: true, nameKey: true, birthYear: true, nationality: true } });
-  const inC = new Set<number>();
+  const inC = new Map<number, Set<string>>();
   if (committeeId) {
-    const hs = await db.handicap.findMany({ where: { list: { committeeId } }, select: { playerId: true }, distinct: ["playerId"] });
-    hs.forEach((h) => inC.add(h.playerId));
+    const hs = await db.handicap.findMany({ where: { list: { committeeId } }, select: { playerId: true, club: true } });
+    for (const h of hs) {
+      const s = inC.get(h.playerId) ?? new Set<string>();
+      if (h.club) s.add(h.club.toLowerCase());
+      inC.set(h.playerId, s);
+    }
   }
-  return players.map((p) => ({ id: p.id, key: p.nameKey, birthYear: p.birthYear, nationality: p.nationality, inCommittee: inC.has(p.id) }));
+  return players.map((p) => ({
+    id: p.id, key: p.nameKey, birthYear: p.birthYear, nationality: p.nationality,
+    inCommittee: inC.has(p.id), clubs: [...(inC.get(p.id) ?? [])],
+  }));
 }
 
 export type RowPlan = { line: number; name: string; status: "linked" | "new" | "review"; detail: string };
@@ -239,7 +252,7 @@ export type CommitteeInput =
 
 export async function saveList(
   prisma: PrismaClient,
-  args: { committee: CommitteeInput; validFrom: string; sourceFile: string; mapping: Mapping; rows: Row[] },
+  args: { committee: CommitteeInput; validFrom: string; sourceFile: string; note?: string | null; mapping: Mapping; rows: Row[] },
 ) {
   const validFrom = new Date(args.validFrom + "T00:00:00Z");
   return prisma.$transaction(
@@ -255,7 +268,7 @@ export async function saveList(
       });
       if (exists) throw new Error("This list was already imported (same committee, date and file). Nothing changed.");
       const list = await tx.handicapList.create({
-        data: { committeeId: committee.id, validFrom, sourceFile: args.sourceFile, isTestData: false },
+        data: { committeeId: committee.id, validFrom, sourceFile: args.sourceFile, note: args.note?.trim() || null, isTestData: false },
       });
 
       const known = await loadKnown(tx, committee.id);

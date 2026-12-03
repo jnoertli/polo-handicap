@@ -68,6 +68,8 @@ model HandicapList {
   importedAt  DateTime   @default(now())
   /// true = Testdaten, keine echte Liste.
   isTestData  Boolean    @default(false)
+  /// Vermerk zur Liste, z. B. "Für die Saison 2027 angekündigt".
+  note        String?
   handicaps   Handicap[]
 
   @@unique([committeeId, validFrom, sourceFile])
