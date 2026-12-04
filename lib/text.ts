@@ -61,7 +61,7 @@ export function nameTokens(s: string): string[] {
   return [...new Set(t)];
 }
 
-const NAME_SUFFIXES = new Set(["h", "n", "jr", "jnr", "junior", "sr", "snr", "senior", "ii", "iii", "iv"]);
+export const NAME_SUFFIXES = new Set(["h", "n", "jr", "jnr", "junior", "sr", "snr", "senior", "ii", "iii", "iv"]);
 
 /**
  * Namensschlüssel ohne Zusätze wie "(H)", "(N)", "Jnr", "Sr": nur für Verdachtsfälle.
@@ -103,4 +103,30 @@ function plainTokens(s: string): string[] {
  */
 export function nameKeyParts(firstName: string, lastName: string): string {
   return [...new Set([...plainTokens(firstName), ...nameTokens(lastName)])].sort().join(" ");
+}
+
+/** Ankerwort des Nachnamens: letztes Wort ohne Zusatz wie Jnr/Sr (Mueller -> "muller"). */
+export function surnameAnchor(lastName: string): string {
+  const t = nameTokens(lastName).filter((x) => !NAME_SUFFIXES.has(x));
+  return t[t.length - 1] ?? "";
+}
+
+/**
+ * Wie verwandt sind zwei Namensschlüssel?
+ * "equal": identisch. "subset": ein Name enthält alle Teile des anderen (z. B. fehlender zweiter Vorname:
+ * "Pierandrea Mueller" / "Pierandrea Filippo Muller"). "suffix": wie "subset", aber Zusätze wie (H)/(N)/Jnr
+ * unterscheiden sich, das ist nie sicher. null: nicht verwandt.
+ */
+export function nameRelation(keyA: string, keyB: string): "equal" | "subset" | "suffix" | null {
+  if (keyA === keyB) return "equal";
+  const split = (k: string) => {
+    const all = k.split(" ").filter(Boolean);
+    return { base: all.filter((t) => !NAME_SUFFIXES.has(t)), suf: all.filter((t) => NAME_SUFFIXES.has(t)) };
+  };
+  const a = split(keyA), b = split(keyB);
+  if (a.base.length < 2 || b.base.length < 2) return null;
+  const within = (x: string[], y: string[]) => x.every((t) => y.includes(t));
+  if (!(within(a.base, b.base) || within(b.base, a.base))) return null;
+  const sameSuffix = a.suf.length === b.suf.length && within(a.suf, b.suf);
+  return sameSuffix ? "subset" : "suffix";
 }

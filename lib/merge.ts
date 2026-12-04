@@ -1,6 +1,6 @@
 import type { PrismaClient } from "@prisma/client";
 import { nationalitiesAgree } from "./import/values";
-import { baseNameKey, nameKeyParts, normalize } from "./text";
+import { nameKeyParts, nameRelation, normalize, surnameAnchor } from "./text";
 
 /** Entscheidung zu einem Dubletten-Verdacht. "same": B wird in A zusammengeführt. "distinct": zwei verschiedene Personen. */
 export async function resolveCandidate(prisma: PrismaClient, id: number, action: "same" | "distinct") {
@@ -20,7 +20,14 @@ export async function resolveCandidate(prisma: PrismaClient, id: number, action:
       await tx.handicap.updateMany({ where: { playerId: b.id }, data: { playerId: a.id } });
       await tx.player.update({
         where: { id: a.id },
-        data: { birthYear: a.birthYear ?? b.birthYear, nationality: a.nationality ?? b.nationality },
+        data: {
+          birthYear: a.birthYear ?? b.birthYear,
+          nationality: a.nationality ?? b.nationality,
+          // Den vollständigeren Namen behalten (z. B. mit zweitem Vornamen)
+          ...(b.nameKey.split(" ").length > a.nameKey.split(" ").length
+            ? { fullName: b.fullName, firstName: b.firstName, lastName: b.lastName, searchName: b.searchName, nameKey: b.nameKey }
+            : {}),
+        },
       });
       // Andere offene Verdachtsfälle von B auf A umhängen (Duplikate/Selbstbezug entfernen)
       const others = await tx.duplicateCandidate.findMany({ where: { id: { not: id }, OR: [{ playerAId: b.id }, { playerBId: b.id }] } });
@@ -97,25 +104,28 @@ export async function scanDuplicates(prisma: PrismaClient): Promise<{ created: n
       stale.slice(i, i + 200).map((p) => prisma.player.update({ where: { id: p.id }, data: { searchName: normalize(p.fullName), nameKey: nameKeyParts(p.firstName, p.lastName) } })),
     );
   }
-  const players = await prisma.player.findMany({ select: { id: true, nameKey: true } });
-  const groups = new Map<string, number[]>();
+  const players = await prisma.player.findMany({ select: { id: true, nameKey: true, lastName: true } });
+  const groups = new Map<string, { id: number; key: string }[]>();
   for (const p of players) {
-    const b = baseNameKey(p.nameKey);
-    if (!b) continue;
-    groups.set(b, [...(groups.get(b) ?? []), p.id]);
+    const a = surnameAnchor(p.lastName);
+    if (!a) continue;
+    groups.set(a, [...(groups.get(a) ?? []), { id: p.id, key: p.nameKey }]);
   }
   const existing = await prisma.duplicateCandidate.findMany({ select: { playerAId: true, playerBId: true } });
   const have = new Set(existing.map((c) => `${c.playerAId}:${c.playerBId}`));
   const data: { playerAId: number; playerBId: number; reason: string }[] = [];
   let gcount = 0;
-  for (const [base, ids] of groups) {
-    if (ids.length < 2 || ids.length > 8) continue; // sehr große Gruppen sind kein sinnvoller Verdacht
-    gcount++;
-    ids.sort((a, b) => a - b);
-    for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) {
-      if (have.has(`${ids[i]}:${ids[j]}`)) continue;
-      data.push({ playerAId: ids[i], playerBId: ids[j], reason: `Same name "${base}" (spelling like ue/u or a suffix like H/N/Jnr may differ). Found by scan.` });
+  for (const [anchor, members] of groups) {
+    if (members.length < 2 || members.length > 400) continue; // riesige Gruppen sind kein sinnvoller Verdacht
+    members.sort((a, b) => a.id - b.id);
+    let any = false;
+    for (let i = 0; i < members.length; i++) for (let j = i + 1; j < members.length; j++) {
+      const rel = nameRelation(members[i].key, members[j].key);
+      if (!rel || have.has(`${members[i].id}:${members[j].id}`)) continue;
+      any = true;
+      data.push({ playerAId: members[i].id, playerBId: members[j].id, reason: `Related names around surname "${anchor}" (${rel === "equal" ? "same name" : "middle name, spelling or suffix like H/N/Jnr differs"}). Found by scan.` });
     }
+    if (any) gcount++;
   }
   for (let i = 0; i < data.length; i += 500) await prisma.duplicateCandidate.createMany({ data: data.slice(i, i + 500), skipDuplicates: true });
   const flagged = [...new Set(data.flatMap((d) => [d.playerAId, d.playerBId]))];
@@ -137,7 +147,8 @@ export async function mergeSameNames(prisma: PrismaClient): Promise<{ merged: nu
   for (const id of ids) {
     const c = await prisma.duplicateCandidate.findUnique({ where: { id }, include: { playerA: true, playerB: true } });
     if (!c || c.status !== "PENDING") continue;
-    if (c.playerA.nameKey !== c.playerB.nameKey) continue; // nur Zusatz-Unterschiede: bleibt zur Einzelprüfung
+    const rel = nameRelation(c.playerA.nameKey, c.playerB.nameKey);
+    if (rel !== "equal" && rel !== "subset") continue; // Zusätze (H)/(N)/Jnr unterscheiden sich: bleibt zur Einzelprüfung
     if (isConflict(c.playerA, c.playerB)) { skippedBirthYear++; continue; }
     if (c.playerA.nationality && c.playerB.nationality && !nationalitiesAgree(c.playerA.nationality, c.playerB.nationality)) { skippedNationality++; continue; }
     try { await resolveCandidate(prisma, id, "same"); merged++; } catch { skippedOther++; }
