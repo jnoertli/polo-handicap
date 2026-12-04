@@ -22,6 +22,27 @@ export default function DuplicateActions({ id }: { id: number }) {
   );
 }
 
+export function MergeNamesButton() {
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+  async function go() {
+    if (!confirm("Merge all players that have the same name (Muller = Mueller = Müller, name order ignored)?\n\nNot merged: different known birth years, different known nationalities, or two entries in the same list and category. Suffixes like (H)/(N)/Jnr count as different names.\n\nThis cannot be undone.")) return;
+    setBusy(true); setMsg(null);
+    const res = await fetch("/api/admin/duplicates", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "names" }) });
+    setBusy(false);
+    const d = await res.json().catch(() => ({}));
+    setMsg(res.ok ? `Merged ${d.merged}. Left open: ${d.skippedBirthYear} different birth years, ${d.skippedNationality} different nationalities, ${d.skippedOther} same list and category.` : d.error ?? "Failed.");
+    router.refresh();
+  }
+  return (
+    <div className="mt-4 flex flex-wrap items-center gap-3">
+      <button disabled={busy} onClick={go} className="rounded-xl bg-brand px-4 py-2 font-semibold text-white hover:bg-brand-dark disabled:opacity-50">Merge players with identical names (Muller = Mueller)</button>
+      {msg && <span className="text-sm text-slate-600">{msg}</span>}
+    </div>
+  );
+}
+
 export function ScanButton() {
   const router = useRouter();
   const [busy, setBusy] = useState(false);

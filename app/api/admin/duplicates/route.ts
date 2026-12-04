@@ -1,12 +1,13 @@
 import { isAdmin } from "@/lib/admin-auth";
 import { prisma } from "@/lib/prisma";
-import { mergeAllPairs, scanDuplicates, mergeSafePairs, resolveCandidate } from "@/lib/merge";
+import { mergeSameNames, mergeAllPairs, scanDuplicates, mergeSafePairs, resolveCandidate } from "@/lib/merge";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(req: Request) {
   if (!(await isAdmin())) return Response.json({ error: "Not signed in." }, { status: 401 });
   const raw = await req.clone().json().catch(() => null);
+  if (raw?.action === "names") return Response.json(await mergeSameNames(prisma));
   if (raw?.action === "scan") return Response.json(await scanDuplicates(prisma));
   if (raw?.action === "all") return Response.json(await mergeAllPairs(prisma));
   if (raw?.action === "safe") return Response.json(await mergeSafePairs(prisma));

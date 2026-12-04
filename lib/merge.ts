@@ -122,3 +122,25 @@ export async function scanDuplicates(prisma: PrismaClient): Promise<{ created: n
   if (flagged.length) await prisma.player.updateMany({ where: { id: { in: flagged } }, data: { needsReview: true } });
   return { created: data.length, groups: gcount };
 }
+
+/**
+ * Führt Spieler zusammen, die nach Namensabgleich (Müller = Muller = Mueller, Reihenfolge egal) exakt gleich heißen.
+ * Zuerst werden Suchname/Schlüssel neu berechnet und Prüffälle angelegt, dann alle Paare mit gleichem Namensschlüssel
+ * zusammengeführt, außer bei Widerspruch: zwei verschiedene bekannte Geburtsjahre, zwei verschiedene bekannte
+ * Nationalitäten oder ein Handicap in derselben Liste und Kategorie (dann sind es zwei Personen).
+ * Namenszusätze wie (H)/(N)/Jnr zählen nicht als gleicher Name.
+ */
+export async function mergeSameNames(prisma: PrismaClient): Promise<{ merged: number; skippedBirthYear: number; skippedNationality: number; skippedOther: number }> {
+  await scanDuplicates(prisma);
+  const ids = (await prisma.duplicateCandidate.findMany({ where: { status: "PENDING" }, select: { id: true }, orderBy: { id: "asc" } })).map((c) => c.id);
+  let merged = 0, skippedBirthYear = 0, skippedNationality = 0, skippedOther = 0;
+  for (const id of ids) {
+    const c = await prisma.duplicateCandidate.findUnique({ where: { id }, include: { playerA: true, playerB: true } });
+    if (!c || c.status !== "PENDING") continue;
+    if (c.playerA.nameKey !== c.playerB.nameKey) continue; // nur Zusatz-Unterschiede: bleibt zur Einzelprüfung
+    if (isConflict(c.playerA, c.playerB)) { skippedBirthYear++; continue; }
+    if (c.playerA.nationality && c.playerB.nationality && !nationalitiesAgree(c.playerA.nationality, c.playerB.nationality)) { skippedNationality++; continue; }
+    try { await resolveCandidate(prisma, id, "same"); merged++; } catch { skippedOther++; }
+  }
+  return { merged, skippedBirthYear, skippedNationality, skippedOther };
+}

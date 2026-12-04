@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Wordmark } from "@/components/Logo";
-import DuplicateActions, { MergeAllButton, MergeSafeButton, ScanButton } from "@/components/DuplicateActions";
+import DuplicateActions, { MergeAllButton, MergeNamesButton, MergeSafeButton, ScanButton } from "@/components/DuplicateActions";
 import { adminEnabled, isAdmin } from "@/lib/admin-auth";
 import { prisma } from "@/lib/prisma";
 import { isConflict, isSafePair } from "@/lib/merge";
@@ -37,6 +37,7 @@ export default async function DuplicatesPage() {
       <Link href="/" className="text-2xl"><Wordmark /></Link>
       <h1 className="mt-8 text-2xl font-semibold">Review duplicates</h1>
       <p className="mt-1 text-sm text-slate-600"><Link href="/admin" className="underline">← Import</Link> · Entries with similar names are never merged automatically. Decide for each pair.</p>
+      <MergeNamesButton />
       <ScanButton />
       {safe > 0 && <MergeSafeButton count={safe} />}
       {mergeable > 0 && <MergeAllButton count={mergeable} conflicts={conflicts} />}
