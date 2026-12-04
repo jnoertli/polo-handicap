@@ -51,6 +51,17 @@ export function nameTokens(s: string): string[] {
   return [...new Set(t)];
 }
 
+const NAME_SUFFIXES = new Set(["h", "n", "jr", "jnr", "junior", "sr", "snr", "senior", "ii", "iii", "iv"]);
+
+/**
+ * Namensschlüssel ohne Zusätze wie "(H)", "(N)", "Jnr", "Sr": nur für Verdachtsfälle.
+ * "Adolfo (H) Cambiaso" (AAP) und "Adolfo Cambiaso Jnr" (HPA) landen so beim selben Basisschlüssel,
+ * werden aber nie automatisch gleichgesetzt, weil Vater und Sohn denselben Namen tragen können.
+ */
+export function baseNameKey(key: string): string {
+  return key.split(" ").filter((t) => t && !NAME_SUFFIXES.has(t)).join(" ");
+}
+
 /** Sortierte Namensteile: "Abbott William Keith" und "William Keith Abbott" ergeben denselben Schlüssel. */
 export function nameKey(s: string): string {
   return nameTokens(s).sort().join(" ");

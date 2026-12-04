@@ -22,6 +22,26 @@ export default function DuplicateActions({ id }: { id: number }) {
   );
 }
 
+export function ScanButton() {
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+  async function go() {
+    setBusy(true); setMsg(null);
+    const res = await fetch("/api/admin/duplicates", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "scan" }) });
+    setBusy(false);
+    const d = await res.json().catch(() => ({}));
+    setMsg(res.ok ? `${d.created} new pairs to review.` : d.error ?? "Failed.");
+    router.refresh();
+  }
+  return (
+    <div className="mt-4 flex flex-wrap items-center gap-3">
+      <button disabled={busy} onClick={go} className="rounded-xl border border-slate-300 bg-white px-4 py-2 font-medium disabled:opacity-50">Scan all players for possible duplicates</button>
+      {msg && <span className="text-sm text-slate-600">{msg}</span>}
+    </div>
+  );
+}
+
 export function MergeAllButton({ count, conflicts }: { count: number; conflicts: number }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);

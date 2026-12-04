@@ -1,5 +1,5 @@
 import type { HandicapCategory, Prisma, PrismaClient } from "@prisma/client";
-import { nameKey, normalize } from "../text";
+import { baseNameKey, nameKey, normalize } from "../text";
 import { cleanNationality, nationalitiesAgree, parseBirthYear, parseBool, parseDate, parseHandicap } from "./values";
 import type { Table } from "./table";
 
@@ -182,7 +182,7 @@ export function buildRows(t: Table, m: Mapping): Built {
 
 // ---------- Spieler-Zuordnung ----------
 
-export type KnownPlayer = { id: number; key: string; birthYear: number | null; nationality: string | null; inCommittee: boolean; clubs?: string[] };
+export type KnownPlayer = { id: number; key: string; birthYear: number | null; nationality: string | null; inCommittee: boolean; clubs?: string[]; base?: string };
 export type Decision =
   | { type: "link"; playerId: number; why: string }
   | { type: "new"; similar: number[] }; // ähnliche (gleicher Namensschlüssel) → Prüfliste
@@ -209,7 +209,10 @@ export function decide(known: KnownPlayer[], r: Row): Decision {
     (k) => (k.birthYear === null) !== (r.birthYear === null) && nationalitiesAgree(k.nationality, r.nationality),
   );
   if (partial.length === 1 && same.length === 1) return { type: "link", playerId: partial[0].id, why: "same name and nationality, birth year known on one side only" };
-  return { type: "new", similar: same.map((k) => k.id) };
+  // Gleicher Name bis auf Zusätze wie (H)/(N)/Jnr: nur zur Prüfung vormerken
+  const base = baseNameKey(r.key);
+  const near = base ? known.filter((k) => k.key !== r.key && (k.base ?? baseNameKey(k.key)) === base) : [];
+  return { type: "new", similar: [...same, ...near].map((k) => k.id) };
 }
 
 export async function loadKnown(db: PrismaClient | Prisma.TransactionClient, committeeId: number | null): Promise<KnownPlayer[]> {
@@ -224,7 +227,7 @@ export async function loadKnown(db: PrismaClient | Prisma.TransactionClient, com
     }
   }
   return players.map((p) => ({
-    id: p.id, key: p.nameKey, birthYear: p.birthYear, nationality: p.nationality,
+    id: p.id, key: p.nameKey, base: baseNameKey(p.nameKey), birthYear: p.birthYear, nationality: p.nationality,
     inCommittee: inC.has(p.id), clubs: [...(inC.get(p.id) ?? [])],
   }));
 }
@@ -237,7 +240,7 @@ export async function planMatches(db: PrismaClient, committeeId: number | null, 
   return rows.map((r, i) => {
     const d = decide(known, r);
     if (d.type === "link") return { line: r.line, name: r.fullName, status: "linked", detail: `existing player (${d.why})` };
-    known.push({ id: -(i + 1), key: r.key, birthYear: r.birthYear, nationality: r.nationality, inCommittee: false });
+    known.push({ id: -(i + 1), key: r.key, base: baseNameKey(r.key), birthYear: r.birthYear, nationality: r.nationality, inCommittee: false });
     return d.similar.length
       ? { line: r.line, name: r.fullName, status: "review", detail: "new player, similar name exists: flagged for manual review" }
       : { line: r.line, name: r.fullName, status: "new", detail: "new player" };
@@ -299,14 +302,14 @@ export async function saveList(
           });
           playerId = p.id;
           created++;
-          known.push({ id: p.id, key: r.key, birthYear: r.birthYear, nationality: r.nationality, inCommittee: false });
+          known.push({ id: p.id, key: r.key, base: baseNameKey(r.key), birthYear: r.birthYear, nationality: r.nationality, inCommittee: false });
           if (d.similar.length) {
             flagged++;
             await tx.player.updateMany({ where: { id: { in: d.similar } }, data: { needsReview: true } });
             await tx.duplicateCandidate.createMany({
               data: d.similar.map((s) => {
                 const [a, b] = [s, p.id].sort((m, n) => m - n);
-                return { playerAId: a, playerBId: b, reason: `Same name parts "${r.key}", birth year differs or is unknown (list: ${args.sourceFile}, line ${r.line})` };
+                return { playerAId: a, playerBId: b, reason: `Same name parts "${r.key}" (or only suffix like H/N/Jnr differs), birth year differs or is unknown (list: ${args.sourceFile}, line ${r.line})` };
               }),
               skipDuplicates: true,
             });

@@ -1,5 +1,6 @@
 import type { PrismaClient } from "@prisma/client";
 import { nationalitiesAgree } from "./import/values";
+import { baseNameKey } from "./text";
 
 /** Entscheidung zu einem Dubletten-Verdacht. "same": B wird in A zusammengeführt. "distinct": zwei verschiedene Personen. */
 export async function resolveCandidate(prisma: PrismaClient, id: number, action: "same" | "distinct") {
@@ -81,4 +82,35 @@ export async function mergeSafePairs(prisma: PrismaClient): Promise<{ merged: nu
     try { await resolveCandidate(prisma, c.id, "same"); merged++; } catch { skipped++; }
   }
   return { merged, skipped };
+}
+
+/**
+ * Sucht in der bestehenden Datenbank Spieler, die sich nur durch Zusätze wie (H)/(N)/Jnr unterscheiden
+ * (oder gleich heißen) und legt dafür Prüffälle an. Es wird nichts zusammengeführt.
+ */
+export async function scanDuplicates(prisma: PrismaClient): Promise<{ created: number; groups: number }> {
+  const players = await prisma.player.findMany({ select: { id: true, nameKey: true } });
+  const groups = new Map<string, number[]>();
+  for (const p of players) {
+    const b = baseNameKey(p.nameKey);
+    if (!b) continue;
+    groups.set(b, [...(groups.get(b) ?? []), p.id]);
+  }
+  const existing = await prisma.duplicateCandidate.findMany({ select: { playerAId: true, playerBId: true } });
+  const have = new Set(existing.map((c) => `${c.playerAId}:${c.playerBId}`));
+  const data: { playerAId: number; playerBId: number; reason: string }[] = [];
+  let gcount = 0;
+  for (const [base, ids] of groups) {
+    if (ids.length < 2 || ids.length > 8) continue; // sehr große Gruppen sind kein sinnvoller Verdacht
+    gcount++;
+    ids.sort((a, b) => a - b);
+    for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) {
+      if (have.has(`${ids[i]}:${ids[j]}`)) continue;
+      data.push({ playerAId: ids[i], playerBId: ids[j], reason: `Same name "${base}" (suffix like H/N/Jnr may differ). Found by scan.` });
+    }
+  }
+  for (let i = 0; i < data.length; i += 500) await prisma.duplicateCandidate.createMany({ data: data.slice(i, i + 500), skipDuplicates: true });
+  const flagged = [...new Set(data.flatMap((d) => [d.playerAId, d.playerBId]))];
+  if (flagged.length) await prisma.player.updateMany({ where: { id: { in: flagged } }, data: { needsReview: true } });
+  return { created: data.length, groups: gcount };
 }
