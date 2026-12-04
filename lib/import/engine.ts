@@ -309,7 +309,7 @@ export async function saveList(
             await tx.duplicateCandidate.createMany({
               data: d.similar.map((s) => {
                 const [a, b] = [s, p.id].sort((m, n) => m - n);
-                return { playerAId: a, playerBId: b, reason: `Same name parts "${r.key}" (or only suffix like H/N/Jnr differs), birth year differs or is unknown (list: ${args.sourceFile}, line ${r.line})` };
+                return { playerAId: a, playerBId: b, reason: `Same name parts "${r.key}" (or only spelling like ue/u or suffix like H/N/Jnr differs), birth year differs or is unknown (list: ${args.sourceFile}, line ${r.line})` };
               }),
               skipDuplicates: true,
             });

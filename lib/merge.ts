@@ -1,6 +1,6 @@
 import type { PrismaClient } from "@prisma/client";
 import { nationalitiesAgree } from "./import/values";
-import { baseNameKey } from "./text";
+import { baseNameKey, nameKey, normalize } from "./text";
 
 /** Entscheidung zu einem Dubletten-Verdacht. "same": B wird in A zusammengeführt. "distinct": zwei verschiedene Personen. */
 export async function resolveCandidate(prisma: PrismaClient, id: number, action: "same" | "distinct") {
@@ -89,6 +89,14 @@ export async function mergeSafePairs(prisma: PrismaClient): Promise<{ merged: nu
  * (oder gleich heißen) und legt dafür Prüffälle an. Es wird nichts zusammengeführt.
  */
 export async function scanDuplicates(prisma: PrismaClient): Promise<{ created: number; groups: number }> {
+  // Suchname und Namensschlüssel zuerst aus dem Namen neu berechnen (macht Altdaten konsistent)
+  const all = await prisma.player.findMany({ select: { id: true, fullName: true, searchName: true, nameKey: true } });
+  const stale = all.filter((p) => p.searchName !== normalize(p.fullName) || p.nameKey !== nameKey(p.fullName));
+  for (let i = 0; i < stale.length; i += 200) {
+    await prisma.$transaction(
+      stale.slice(i, i + 200).map((p) => prisma.player.update({ where: { id: p.id }, data: { searchName: normalize(p.fullName), nameKey: nameKey(p.fullName) } })),
+    );
+  }
   const players = await prisma.player.findMany({ select: { id: true, nameKey: true } });
   const groups = new Map<string, number[]>();
   for (const p of players) {
@@ -106,7 +114,7 @@ export async function scanDuplicates(prisma: PrismaClient): Promise<{ created: n
     ids.sort((a, b) => a - b);
     for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) {
       if (have.has(`${ids[i]}:${ids[j]}`)) continue;
-      data.push({ playerAId: ids[i], playerBId: ids[j], reason: `Same name "${base}" (suffix like H/N/Jnr may differ). Found by scan.` });
+      data.push({ playerAId: ids[i], playerBId: ids[j], reason: `Same name "${base}" (spelling like ue/u or a suffix like H/N/Jnr may differ). Found by scan.` });
     }
   }
   for (let i = 0; i < data.length; i += 500) await prisma.duplicateCandidate.createMany({ data: data.slice(i, i + 500), skipDuplicates: true });

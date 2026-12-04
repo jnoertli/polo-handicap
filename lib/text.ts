@@ -1,9 +1,22 @@
-/** Kleingeschrieben, ohne Akzente, einfache Leerzeichen: Grundlage der Suche. */
+/**
+ * Kleingeschrieben, ohne Akzente, einfache Leerzeichen: Grundlage der Suche und des Namensabgleichs.
+ * Schreibvarianten werden gleichgesetzt: Müller = Muller = Mueller, Schäfer = Schaefer, Strauß = Strauss, Møller = Moller.
+ * (Die Migration 20261204000000_name_folding macht für bestehende Daten dasselbe.)
+ */
 export function normalize(s: string): string {
   return s
     .normalize("NFD")
     .replace(/[̀-ͯ]/g, "")
     .toLowerCase()
+    .replace(/ß/g, "ss")
+    .replace(/æ/g, "ae")
+    .replace(/œ/g, "oe")
+    .replace(/ø/g, "o")
+    .replace(/đ/g, "d")
+    .replace(/ł/g, "l")
+    .replace(/ae/g, "a")
+    .replace(/oe/g, "o")
+    .replace(/ue/g, "u")
     .replace(/\s+/g, " ")
     .trim();
 }
@@ -40,10 +53,7 @@ export const CATEGORY_LABEL: Record<string, string> = {
 
 /** Namensteile: ohne Akzente, klein, ohne Apostrophe/Satzzeichen (Bindestrich bleibt). */
 export function nameTokens(s: string): string[] {
-  const t = s
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
+  const t = normalize(s)
     .replace(/['\u2019`\u00b4]/g, "")
     .replace(/[^a-z0-9\- ]+/g, " ")
     .split(/\s+/)
