@@ -22,6 +22,29 @@ export default function DuplicateActions({ id }: { id: number }) {
   );
 }
 
+export function MergeAllButton({ count, conflicts }: { count: number; conflicts: number }) {
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+  async function go() {
+    const text = `Merge ALL ${count} open pairs into single players?\n\nThis also merges pairs where the match is uncertain (for example same name, different nationality or unknown birth year). ` +
+      `Pairs with two different known birth years (${conflicts}) are NOT merged, because they are provably different people.\n\nThis cannot be undone.`;
+    if (!confirm(text)) return;
+    setBusy(true); setMsg(null);
+    const res = await fetch("/api/admin/duplicates", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "all" }) });
+    setBusy(false);
+    const d = await res.json().catch(() => ({}));
+    setMsg(res.ok ? `Merged ${d.merged}. Left open: ${d.skippedBirthYear} with different birth years, ${d.skippedOther} that could not be merged (both have a handicap in the same list and category).` : d.error ?? "Failed.");
+    router.refresh();
+  }
+  return (
+    <div className="mt-3 flex flex-wrap items-center gap-3">
+      <button disabled={busy} onClick={go} className="rounded-xl border-2 border-brand bg-white px-4 py-2 font-semibold text-brand hover:bg-orange-50 disabled:opacity-50">Merge ALL pairs ({count})</button>
+      {msg && <span className="text-sm text-slate-600">{msg}</span>}
+    </div>
+  );
+}
+
 export function MergeSafeButton({ count }: { count: number }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);

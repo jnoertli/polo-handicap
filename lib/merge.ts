@@ -47,6 +47,29 @@ export function isSafePair(a: SafePlayer, b: SafePlayer): boolean {
   return a.nameKey === b.nameKey && (a.birthYear === null) !== (b.birthYear === null) && nationalitiesAgree(a.nationality, b.nationality);
 }
 
+/** Beweisbar verschieden: beide Geburtsjahre bekannt und unterschiedlich. */
+export function isConflict(a: SafePlayer, b: SafePlayer): boolean {
+  return a.birthYear !== null && b.birthYear !== null && a.birthYear !== b.birthYear;
+}
+
+/**
+ * Führt ALLE offenen Paare zusammen (ausdrücklich vom Admin angeordnet), außer
+ * - Paaren mit verschiedenen, bekannten Geburtsjahren (beweisbar verschiedene Personen) und
+ * - Paaren, die nicht zusammengeführt werden können (gleiche Liste und Kategorie doppelt belegt).
+ * Diese bleiben zur Einzelprüfung offen.
+ */
+export async function mergeAllPairs(prisma: PrismaClient): Promise<{ merged: number; skippedBirthYear: number; skippedOther: number }> {
+  const ids = (await prisma.duplicateCandidate.findMany({ where: { status: "PENDING" }, select: { id: true }, orderBy: { id: "asc" } })).map((c) => c.id);
+  let merged = 0, skippedBirthYear = 0, skippedOther = 0;
+  for (const id of ids) {
+    const c = await prisma.duplicateCandidate.findUnique({ where: { id }, include: { playerA: true, playerB: true } });
+    if (!c || c.status !== "PENDING") continue; // durch einen früheren Merge schon erledigt
+    if (isConflict(c.playerA, c.playerB)) { skippedBirthYear++; continue; }
+    try { await resolveCandidate(prisma, id, "same"); merged++; } catch { skippedOther++; }
+  }
+  return { merged, skippedBirthYear, skippedOther };
+}
+
 /** Führt alle offenen sicheren Paare zusammen, in denen beide Spieler in genau diesem einen offenen Fall vorkommen. */
 export async function mergeSafePairs(prisma: PrismaClient): Promise<{ merged: number; skipped: number }> {
   const cands = await prisma.duplicateCandidate.findMany({ where: { status: "PENDING" }, include: { playerA: true, playerB: true } });
