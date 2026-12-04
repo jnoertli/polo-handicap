@@ -115,3 +115,23 @@ model DuplicateCandidate {
   @@unique([playerAId, playerBId])
   @@index([status])
 }
+
+/// Wie bekommen wir die Liste eines Verbands? (Quellenverzeichnis, ein Eintrag je FIP-Mitglied)
+enum SourceKind {
+  UNKNOWN // noch nicht geprüft
+  WEB_PAGE // öffentliche Webseite mit Spielerliste
+  FILE_URL // Datei (Excel/CSV/PDF/Word) unter festem Link
+  ON_REQUEST // Verband liefert auf Anfrage / per Mail
+  NOT_PUBLISHED // keine Liste verfügbar
+}
+
+model Source {
+  id            Int        @id @default(autoincrement())
+  /// Name des FIP-Mitglieds, wie im FIP-Verzeichnis (data/fip-members.json)
+  fipName       String     @unique
+  kind          SourceKind @default(UNKNOWN)
+  url           String?
+  note          String?
+  lastCheckedAt DateTime?
+  updatedAt     DateTime   @updatedAt
+}

@@ -40,7 +40,7 @@ export default function AdminPanel({ signedIn, fip }: { signedIn: boolean; fip: 
   return (
     <div className="mt-4">
       <div className="flex items-center justify-between">
-        <div className="flex gap-4 text-sm"><Link href="/admin" className="font-medium">Import</Link><Link href="/admin/duplicates" className="text-slate-600 underline">Review duplicates</Link></div>
+        <div className="flex gap-4 text-sm"><Link href="/admin" className="font-medium">Import</Link><Link href="/admin/duplicates" className="text-slate-600 underline">Review duplicates</Link><Link href="/admin/sources" className="text-slate-600 underline">Sources</Link></div>
         <button onClick={logout} className="text-sm text-slate-500 underline">Sign out</button>
       </div>
       <ImportWizard fip={fip} onUnauthorized={() => router.refresh()} />
