@@ -76,3 +76,31 @@ export function baseNameKey(key: string): string {
 export function nameKey(s: string): string {
   return nameTokens(s).sort().join(" ");
 }
+
+/** Wie normalize(), aber ohne ae/oe/ue-Angleichung: für Vornamen, die exakt stimmen müssen. */
+function plainTokens(s: string): string[] {
+  const t = s
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/ß/g, "ss")
+    .replace(/æ/g, "ae")
+    .replace(/œ/g, "oe")
+    .replace(/ø/g, "o")
+    .replace(/đ/g, "d")
+    .replace(/ł/g, "l")
+    .replace(/['\u2019`\u00b4]/g, "")
+    .replace(/[^a-z0-9\- ]+/g, " ")
+    .split(/\s+/)
+    .filter(Boolean);
+  return t;
+}
+
+/**
+ * Schlüssel für den Spielerabgleich: Vornamen müssen exakt stimmen (nur Akzente egal),
+ * beim Nachnamen werden Schreibweisen gleichgesetzt (Müller = Muller = Mueller).
+ * Reihenfolge der Namensteile ist egal.
+ */
+export function nameKeyParts(firstName: string, lastName: string): string {
+  return [...new Set([...plainTokens(firstName), ...nameTokens(lastName)])].sort().join(" ");
+}

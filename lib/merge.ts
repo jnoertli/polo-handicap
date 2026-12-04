@@ -1,6 +1,6 @@
 import type { PrismaClient } from "@prisma/client";
 import { nationalitiesAgree } from "./import/values";
-import { baseNameKey, nameKey, normalize } from "./text";
+import { baseNameKey, nameKeyParts, normalize } from "./text";
 
 /** Entscheidung zu einem Dubletten-Verdacht. "same": B wird in A zusammengeführt. "distinct": zwei verschiedene Personen. */
 export async function resolveCandidate(prisma: PrismaClient, id: number, action: "same" | "distinct") {
@@ -90,11 +90,11 @@ export async function mergeSafePairs(prisma: PrismaClient): Promise<{ merged: nu
  */
 export async function scanDuplicates(prisma: PrismaClient): Promise<{ created: number; groups: number }> {
   // Suchname und Namensschlüssel zuerst aus dem Namen neu berechnen (macht Altdaten konsistent)
-  const all = await prisma.player.findMany({ select: { id: true, fullName: true, searchName: true, nameKey: true } });
-  const stale = all.filter((p) => p.searchName !== normalize(p.fullName) || p.nameKey !== nameKey(p.fullName));
+  const all = await prisma.player.findMany({ select: { id: true, fullName: true, firstName: true, lastName: true, searchName: true, nameKey: true } });
+  const stale = all.filter((p) => p.searchName !== normalize(p.fullName) || p.nameKey !== nameKeyParts(p.firstName, p.lastName));
   for (let i = 0; i < stale.length; i += 200) {
     await prisma.$transaction(
-      stale.slice(i, i + 200).map((p) => prisma.player.update({ where: { id: p.id }, data: { searchName: normalize(p.fullName), nameKey: nameKey(p.fullName) } })),
+      stale.slice(i, i + 200).map((p) => prisma.player.update({ where: { id: p.id }, data: { searchName: normalize(p.fullName), nameKey: nameKeyParts(p.firstName, p.lastName) } })),
     );
   }
   const players = await prisma.player.findMany({ select: { id: true, nameKey: true } });

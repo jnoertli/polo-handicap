@@ -1,5 +1,5 @@
 import type { HandicapCategory, Prisma, PrismaClient } from "@prisma/client";
-import { baseNameKey, nameKey, normalize } from "../text";
+import { baseNameKey, nameKeyParts, normalize } from "../text";
 import { cleanNationality, nationalitiesAgree, parseBirthYear, parseBool, parseDate, parseHandicap } from "./values";
 import type { Table } from "./table";
 
@@ -147,7 +147,7 @@ export function buildRows(t: Table, m: Mapping): Built {
     if (enabled === undefined) notes.push({ line, name: full, text: `"${enRaw}" not understood as yes/no, ignored.` });
     const clubRaw = get(r, m.clubColumn).trim();
 
-    const key = nameKey(full);
+    const key = nameKeyParts(first, last);
     const dupKey = `${key}|${birthYear ?? ""}`;
     const club = clubRaw && !/^no informado$/i.test(clubRaw) ? clubRaw : null;
     const prevIdx = seen.get(dupKey);
