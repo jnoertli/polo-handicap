@@ -96,6 +96,11 @@ function plainTokens(s: string): string[] {
   return t;
 }
 
+/** Erster Vorname (ohne Akzente, exakt): bei fehlendem zweiten Vornamen muss er übereinstimmen. */
+export function firstGiven(firstName: string): string {
+  return plainTokens(firstName)[0] ?? "";
+}
+
 /**
  * Schlüssel für den Spielerabgleich: Vornamen müssen exakt stimmen (nur Akzente egal),
  * beim Nachnamen werden Schreibweisen gleichgesetzt (Müller = Muller = Mueller).

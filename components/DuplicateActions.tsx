@@ -27,12 +27,12 @@ export function MergeNamesButton() {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   async function go() {
-    if (!confirm("Merge all players that have the same name (Muller = Mueller = Müller, name order ignored)?\n\nNot merged: different known birth years, different known nationalities, or two entries in the same list and category. Suffixes like (H)/(N)/Jnr count as different names.\n\nThis cannot be undone.")) return;
+    if (!confirm("Merge all players that have the same name (Muller = Mueller = Müller, name order ignored)?\n\nNot merged: different known birth years, different known nationalities, or two entries in the same list and category. If a name part (e.g. a second first name) is missing, they are only merged when birth year, nationality and club agree wherever known, and at least one of them is known on both sides. Suffixes like (H)/(N)/Jnr count as different names.\n\nThis cannot be undone.")) return;
     setBusy(true); setMsg(null);
     const res = await fetch("/api/admin/duplicates", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "names" }) });
     setBusy(false);
     const d = await res.json().catch(() => ({}));
-    setMsg(res.ok ? `Merged ${d.merged}. Left open: ${d.skippedBirthYear} different birth years, ${d.skippedNationality} different nationalities, ${d.skippedOther} same list and category.` : d.error ?? "Failed.");
+    setMsg(res.ok ? `Merged ${d.merged}. Left open: ${d.skippedBirthYear} different birth years, ${d.skippedNationality} different nationalities, ${d.skippedClub} different clubs (middle name missing), ${d.skippedUnconfirmed} middle name missing without a confirming match, ${d.skippedOther} same list and category.` : d.error ?? "Failed.");
     router.refresh();
   }
   return (
