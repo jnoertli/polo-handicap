@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { geoCentroid, geoDistance, geoGraticule10, geoOrthographic, geoPath } from "d3-geo";
 import { feature } from "topojson-client";
@@ -16,6 +17,9 @@ export type GlobeMarker = {
   /** Aus Platzgründen werden Marker mit niedrigerem Rang bei Überlappung ausgeblendet. */
   rank?: number;
 };
+
+/** Die zwei Federn (Bildmarke) hängen wie am Traumfänger unter der Kugel. Maße von public/feathers-hang.png. */
+const FEATHERS = { w: 213, h: 373, anchor: 0.49, scale: 0.24 };
 
 // Corporate Design Standing Rock: Schwarz, Weiß und Orange #ff5800.
 const OCEAN = "#0d0d0d";
@@ -154,15 +158,33 @@ export default function Globe({
   function up() { dragging.current = null; }
 
   return (
-    <div ref={wrap} className="mx-auto w-full max-w-[520px]">
+    <div ref={wrap} className="mx-auto w-full max-w-[520px]" style={{ paddingBottom: size ? Math.round(size * FEATHERS.scale * (FEATHERS.h / FEATHERS.w)) : 0 }}>
       <div
-        className="relative mx-auto touch-pan-y select-none rounded-full shadow-[0_0_60px_rgba(255,88,0,0.25)]"
+        className="relative mx-auto touch-pan-y select-none rounded-full shadow-[0_0_60px_rgba(255,88,0,0.25)] ring-[3px] ring-brand"
         style={{ width: size || "100%", height: size || undefined, aspectRatio: "1 / 1" }}
         onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
         role="img"
         aria-label={label ?? `Globe with handicaps: ${placed.map((p) => `${p.m.label} ${p.m.value ?? ""}`).join(", ")}`}
       >
         <canvas ref={canvas} style={{ width: size, height: size }} className="block rounded-full" />
+        {size > 0 && (
+          <Image
+            src="/feathers-hang.png"
+            alt=""
+            width={FEATHERS.w}
+            height={FEATHERS.h}
+            aria-hidden
+            priority={false}
+            className="pointer-events-none absolute origin-top motion-safe:animate-sway"
+            style={{
+              width: Math.round(size * FEATHERS.scale),
+              height: "auto",
+              top: "calc(100% + 1px)",
+              left: `calc(50% - ${FEATHERS.anchor * size * FEATHERS.scale}px)`,
+              transformOrigin: `${FEATHERS.anchor * 100}% 0`,
+            }}
+          />
+        )}
         <div className="pointer-events-none absolute inset-0">
           {placed.map((p) =>
             p.m.value !== undefined ? (

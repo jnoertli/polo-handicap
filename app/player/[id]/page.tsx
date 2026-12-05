@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import SearchBox from "@/components/SearchBox";
@@ -26,8 +27,13 @@ export default async function PlayerPage({ params }: { params: Promise<{ id: str
 
   return (
     <main className="mx-auto max-w-3xl px-4 pb-16 pt-6">
-      <Link href="/" className="text-2xl"><Wordmark /></Link>
-      <div className="mt-5"><SearchBox /></div>
+      <div className="flex items-start justify-between gap-4">
+        <Link href="/" className="text-2xl"><Wordmark /></Link>
+        <a href="https://standing-rock.com" target="_blank" rel="noopener noreferrer" aria-label="Standing Rock">
+          <Image src="/feathers.png" alt="Standing Rock" width={215} height={492} className="h-16 w-auto" priority />
+        </a>
+      </div>
+      <div className="mt-3"><SearchBox /></div>
 
       <section className="mt-10 text-center">
         <h1 className="text-3xl font-semibold">{displayName(player.fullName)}</h1>
