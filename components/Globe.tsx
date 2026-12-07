@@ -148,7 +148,7 @@ export default function Globe({
   }, [size, world, placed, activeIds]);
 
   function down(e: React.PointerEvent) {
-    if ((e.target as HTMLElement).closest("[data-marker], a")) return;
+    if ((e.target as HTMLElement).closest("[data-marker]")) return;
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
     dragging.current = { x: e.clientX, y: e.clientY, r: [...rotation.current] as [number, number] };
   }
@@ -170,6 +170,15 @@ export default function Globe({
         aria-label={label ?? `Globe with handicaps: ${placed.map((p) => `${p.m.label} ${p.m.value ?? ""}`).join(", ")}`}
       >
         <canvas ref={canvas} style={{ width: size, height: size }} className="block rounded-full" />
+        {/* Wasserzeichen: Traumfänger-Bildmarke von Standing Rock, sehr dezent, unter den Markern. */}
+        <Image
+          src="/feathers.png"
+          alt=""
+          width={215}
+          height={492}
+          aria-hidden
+          className="pointer-events-none absolute left-1/2 top-1/2 h-[86%] w-auto -translate-x-1/2 -translate-y-1/2 opacity-[0.14] mix-blend-screen"
+        />
         <div className="pointer-events-none absolute inset-0">
           {placed.map((p) =>
             p.m.value !== undefined ? (
@@ -203,16 +212,6 @@ export default function Globe({
             ),
           )}
         </div>
-        {/* Siegel: Traumfänger-Bildmarke von Standing Rock am unteren rechten Kugelrand. */}
-        <a
-          href="https://standing-rock.com"
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label="Standing Rock"
-          className="absolute bottom-[2%] right-[2%] flex aspect-square w-[21%] items-center justify-center rounded-full bg-white shadow-md ring-[3px] ring-brand"
-        >
-          <Image src="/feathers.png" alt="" width={215} height={492} className="h-[78%] w-auto" />
-        </a>
       </div>
     </div>
   );
