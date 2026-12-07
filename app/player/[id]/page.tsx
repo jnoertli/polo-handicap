@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import SearchBox from "@/components/SearchBox";
 import { Wordmark } from "@/components/Logo";
-import Globe from "@/components/Globe";
+import PlayerGlobe, { type CountryDetail } from "@/components/PlayerGlobe";
 import { getPlayerProfile } from "@/lib/queries";
 import { CATEGORY_LABEL, displayName, flag, formatHandicap } from "@/lib/text";
 
@@ -24,6 +24,28 @@ export default async function PlayerPage({ params }: { params: Promise<{ id: str
   const byCat = new Map<string, Set<number>>();
   for (const c of cards) for (const v of c.values) byCat.set(v.category, (byCat.get(v.category) ?? new Set()).add(v.value));
   const differs = cards.length > 1 && [...byCat.values()].some((s) => s.size > 1);
+
+  const details: CountryDetail[] = cards.map((c) => ({
+    id: c.committee.id,
+    title: `${flag(c.committee.countryCode)} ${c.committee.abbreviation || c.committee.country}`,
+    committeeName: c.committee.name,
+    website: c.committee.website ?? null,
+    values: c.values.map((v) => ({ label: CATEGORY_LABEL[v.category] ?? "", value: formatHandicap(v.value) })),
+    club: c.club,
+    listDate: fmt(c.validFrom),
+    listDateLabel: c.mainIsUpcoming ? "Valid from" : "List as of",
+    sourceFile: c.sourceFile,
+    note: c.note,
+    validUntil: c.validUntil ? fmt(c.validUntil) : null,
+    enabled: c.enabled,
+    upcoming: c.upcoming && {
+      date: fmt(c.upcoming.validFrom),
+      text: c.upcoming.values.map((v) => `${formatHandicap(v.value)}${CATEGORY_LABEL[v.category] ? " " + CATEGORY_LABEL[v.category] : ""}`).join(" · "),
+      note: c.upcoming.note,
+    },
+    notInForce: c.mainIsUpcoming,
+    isTestData: c.isTestData,
+  }));
 
   return (
     <main className="mx-auto max-w-3xl px-4 pb-16 pt-6">
@@ -46,15 +68,17 @@ export default async function PlayerPage({ params }: { params: Promise<{ id: str
       </section>
 
       <section className="mt-8">
-        <Globe
+        <PlayerGlobe
           markers={cards
             .filter((c) => c.committee.countryCode)
             .map((c) => ({
+              id: c.committee.id,
               code: c.committee.countryCode as string,
               flag: flag(c.committee.countryCode),
               label: c.committee.abbreviation || c.committee.country,
               value: c.values.map((v) => formatHandicap(v.value)).join(" / "),
             }))}
+          details={details}
         />
       </section>
 

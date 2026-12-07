@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
+import Modal from "@/components/Modal";
 import Globe, { type GlobeMarker } from "@/components/Globe";
 import type { DirectoryEntry } from "@/lib/fip";
 import { flag } from "@/lib/text";
@@ -32,12 +33,6 @@ export default function Directory({
   const [filter, setFilter] = useState<(typeof FILTERS)[number]["key"]>("all");
   const [openId, setOpenId] = useState<string | number | null>(null);
   const opened = entries.find((e) => e.id === openId) ?? null;
-  useEffect(() => {
-    if (!opened) return;
-    const k = (ev: KeyboardEvent) => { if (ev.key === "Escape") setOpenId(null); };
-    window.addEventListener("keydown", k);
-    return () => window.removeEventListener("keydown", k);
-  }, [opened]);
   const hasLists = useMemo(() => new Set(withHandicaps), [withHandicaps]);
 
   const markers: GlobeMarker[] = useMemo(
@@ -110,14 +105,7 @@ export default function Directory({
         {statedCount !== null && statedCount !== entries.length && <> The page states {statedCount} members but lists {entries.length} entries; we show what is listed.</>}
         {" "}Contact details are shown as published by the FIP and may be out of date.
       </p>
-      {opened && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 p-0 sm:items-center sm:p-4" onClick={() => setOpenId(null)}>
-          <div role="dialog" aria-modal="true" aria-label={opened.name} className="relative max-h-[85vh] w-full overflow-y-auto rounded-t-2xl bg-white p-5 shadow-xl sm:max-w-md sm:rounded-2xl" onClick={(ev) => ev.stopPropagation()}>
-            <button onClick={() => setOpenId(null)} aria-label="Close" className="absolute right-3 top-3 rounded-full p-1.5 text-xl leading-none text-slate-500 hover:bg-slate-100">×</button>
-            <div className="pr-8"><EntryDetails e={opened} hasLists={hasLists} /></div>
-          </div>
-        </div>
-      )}
+      {opened && <Modal label={opened.name} onClose={() => setOpenId(null)}><EntryDetails e={opened} hasLists={hasLists} /></Modal>}
     </div>
   );
 }
