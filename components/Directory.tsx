@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Globe, { type GlobeMarker } from "@/components/Globe";
 import type { DirectoryEntry } from "@/lib/fip";
 import { flag } from "@/lib/text";
@@ -30,10 +30,18 @@ export default function Directory({
 }) {
   const [q, setQ] = useState("");
   const [filter, setFilter] = useState<(typeof FILTERS)[number]["key"]>("all");
+  const [openId, setOpenId] = useState<string | number | null>(null);
+  const opened = entries.find((e) => e.id === openId) ?? null;
+  useEffect(() => {
+    if (!opened) return;
+    const k = (ev: KeyboardEvent) => { if (ev.key === "Escape") setOpenId(null); };
+    window.addEventListener("keydown", k);
+    return () => window.removeEventListener("keydown", k);
+  }, [opened]);
   const hasLists = useMemo(() => new Set(withHandicaps), [withHandicaps]);
 
   const markers: GlobeMarker[] = useMemo(
-    () => entries.filter((e) => e.countryCode).map((e) => ({ code: e.countryCode!, flag: flag(e.countryCode), label: e.short, rank: e.rank })),
+    () => entries.filter((e) => e.countryCode).map((e) => ({ id: e.id, code: e.countryCode!, flag: flag(e.countryCode), label: e.short, rank: e.rank })),
     [entries],
   );
 
@@ -55,11 +63,11 @@ export default function Directory({
   return (
     <div className="text-left">
       <p className="mx-auto max-w-xl text-center text-slate-600">
-        The national polo associations that are members of the Federation of International Polo (FIP). Drag the globe to explore.
+        The national polo associations that are members of the Federation of International Polo (FIP). Drag the globe to explore and click an association for details.
       </p>
 
       <div className="mt-6">
-        <Globe markers={markers} center={[-15, 25]} label={`Globe with ${markers.length} FIP member associations`} />
+        <Globe markers={markers} onSelect={(m) => setOpenId(m.id ?? null)} center={[-15, 25]} label={`Globe with ${markers.length} FIP member associations`} />
       </div>
       <p className="mt-3 text-center text-xs text-slate-500">
         Labels show the association’s abbreviation where it is known to us, otherwise the country code.
@@ -88,36 +96,9 @@ export default function Directory({
 
       <ul className="mt-5 grid gap-4 sm:grid-cols-2">
         {shown.map((e) => {
-          const site = safeUrl(e.website);
           return (
             <li key={e.id} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <h3 className="text-lg font-bold leading-snug">{flag(e.countryCode)} {e.countryName}</h3>
-                  <p className="text-sm text-slate-600">{e.name}</p>
-                </div>
-                <span className="shrink-0 rounded-md bg-slate-900 px-2 py-1 text-xs font-bold text-white">{e.short}</span>
-              </div>
-
-              <div className="mt-3 flex flex-wrap gap-1.5 text-xs font-semibold">
-                <span className={`rounded-full px-2.5 py-0.5 ${e.status === "full" ? "bg-brand/10 text-brand-dark" : "bg-slate-100 text-slate-600"}`}>{e.statusLabel}</span>
-                {e.zone && <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-slate-600">Zone {e.zone}</span>}
-                {e.countryCode && hasLists.has(e.countryCode) && (
-                  <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-emerald-800">Handicaps on HandicAPP</span>
-                )}
-              </div>
-
-              <dl className="mt-3 space-y-1 text-sm">
-                {e.person && <div><dt className="inline text-slate-500">{e.role ?? "Contact"}: </dt><dd className="inline font-medium">{e.person}</dd></div>}
-                {e.address && <div><dt className="inline text-slate-500">Address: </dt><dd className="inline">{e.address}</dd></div>}
-                {site && (
-                  <div>
-                    <dt className="inline text-slate-500">Website: </dt>
-                    <dd className="inline"><a href={site} target="_blank" rel="noopener noreferrer nofollow" className="break-all text-brand-dark underline">{site.replace(/^https?:\/\/(www\.)?/i, "").replace(/\/$/, "")}</a></dd>
-                  </div>
-                )}
-                {!e.person && !e.address && !site && <p className="text-slate-400">No further details published.</p>}
-              </dl>
+              <EntryDetails e={e} hasLists={hasLists} />
             </li>
           );
         })}
@@ -129,6 +110,49 @@ export default function Directory({
         {statedCount !== null && statedCount !== entries.length && <> The page states {statedCount} members but lists {entries.length} entries; we show what is listed.</>}
         {" "}Contact details are shown as published by the FIP and may be out of date.
       </p>
+      {opened && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 p-0 sm:items-center sm:p-4" onClick={() => setOpenId(null)}>
+          <div role="dialog" aria-modal="true" aria-label={opened.name} className="relative max-h-[85vh] w-full overflow-y-auto rounded-t-2xl bg-white p-5 shadow-xl sm:max-w-md sm:rounded-2xl" onClick={(ev) => ev.stopPropagation()}>
+            <button onClick={() => setOpenId(null)} aria-label="Close" className="absolute right-3 top-3 rounded-full p-1.5 text-xl leading-none text-slate-500 hover:bg-slate-100">×</button>
+            <div className="pr-8"><EntryDetails e={opened} hasLists={hasLists} /></div>
+          </div>
+        </div>
+      )}
     </div>
+  );
+}
+
+function EntryDetails({ e, hasLists }: { e: DirectoryEntry; hasLists: Set<string> }) {
+  const site = safeUrl(e.website);
+  return (
+    <>
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <h3 className="text-lg font-bold leading-snug">{flag(e.countryCode)} {e.countryName}</h3>
+            <p className="text-sm text-slate-600">{e.name}</p>
+          </div>
+          <span className="shrink-0 rounded-md bg-slate-900 px-2 py-1 text-xs font-bold text-white">{e.short}</span>
+        </div>
+
+        <div className="mt-3 flex flex-wrap gap-1.5 text-xs font-semibold">
+          <span className={`rounded-full px-2.5 py-0.5 ${e.status === "full" ? "bg-brand/10 text-brand-dark" : "bg-slate-100 text-slate-600"}`}>{e.statusLabel}</span>
+          {e.zone && <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-slate-600">Zone {e.zone}</span>}
+          {e.countryCode && hasLists.has(e.countryCode) && (
+            <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-emerald-800">Handicaps on HandicAPP</span>
+          )}
+        </div>
+
+        <dl className="mt-3 space-y-1 text-sm">
+          {e.person && <div><dt className="inline text-slate-500">{e.role ?? "Contact"}: </dt><dd className="inline font-medium">{e.person}</dd></div>}
+          {e.address && <div><dt className="inline text-slate-500">Address: </dt><dd className="inline">{e.address}</dd></div>}
+          {site && (
+            <div>
+              <dt className="inline text-slate-500">Website: </dt>
+              <dd className="inline"><a href={site} target="_blank" rel="noopener noreferrer nofollow" className="break-all text-brand-dark underline">{site.replace(/^https?:\/\/(www\.)?/i, "").replace(/\/$/, "")}</a></dd>
+            </div>
+          )}
+          {!e.person && !e.address && !site && <p className="text-slate-400">No further details published.</p>}
+        </dl>
+    </>
   );
 }

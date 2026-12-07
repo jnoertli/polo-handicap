@@ -9,6 +9,8 @@ import type { Topology } from "topojson-specification";
 import { COUNTRY_GEO } from "@/lib/countries";
 
 export type GlobeMarker = {
+  /** Optionale Kennung, wird bei Klick an onSelect zurückgegeben. */
+  id?: string | number;
   code: string;
   flag: string;
   label: string;
@@ -28,8 +30,11 @@ export default function Globe({
   markers,
   center,
   label,
+  onSelect,
 }: {
   markers: GlobeMarker[];
+  /** Macht die Marker klickbar. */
+  onSelect?: (m: GlobeMarker) => void;
   /** Startposition [Längengrad, Breitengrad]; ohne Angabe: Mitte der Marker. */
   center?: [number, number];
   label?: string;
@@ -143,6 +148,7 @@ export default function Globe({
   }, [size, world, placed, activeIds]);
 
   function down(e: React.PointerEvent) {
+    if ((e.target as HTMLElement).closest("[data-marker]")) return;
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
     dragging.current = { x: e.clientX, y: e.clientY, r: [...rotation.current] as [number, number] };
   }
@@ -179,7 +185,12 @@ export default function Globe({
               <div
                 key={p.i}
                 ref={(el) => { markerEls.current[p.i] = el; }}
-                className="absolute left-0 top-0 invisible rounded-xl border-2 border-brand bg-white px-2.5 py-1 text-center shadow-md"
+                {...(onSelect ? {
+                  "data-marker": true, role: "button", tabIndex: 0,
+                  onClick: () => onSelect(p.m),
+                  onKeyDown: (e: React.KeyboardEvent) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onSelect(p.m); } },
+                } : {})}
+                className={`absolute left-0 top-0 invisible rounded-xl border-2 border-brand bg-white px-2.5 py-1 text-center shadow-md${onSelect ? " pointer-events-auto cursor-pointer" : ""}`}
               >
                 <div className="whitespace-nowrap text-xs font-semibold text-slate-600">{p.m.flag} {p.m.label}</div>
                 <div className="text-xl font-extrabold leading-none text-brand">{p.m.value}</div>
@@ -188,7 +199,13 @@ export default function Globe({
               <div
                 key={p.i}
                 ref={(el) => { markerEls.current[p.i] = el; }}
-                className="absolute left-0 top-0 invisible whitespace-nowrap rounded-full border border-brand bg-white px-1.5 py-0.5 text-[10px] font-bold leading-none text-slate-800 shadow"
+                {...(onSelect ? {
+                  "data-marker": true, role: "button", tabIndex: 0,
+                  onClick: () => onSelect(p.m),
+                  onKeyDown: (e: React.KeyboardEvent) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onSelect(p.m); } },
+                } : {})}
+                aria-label={onSelect ? p.m.label : undefined}
+                className={`absolute left-0 top-0 invisible whitespace-nowrap rounded-full border border-brand bg-white px-1.5 py-0.5 text-[10px] font-bold leading-none text-slate-800 shadow${onSelect ? " pointer-events-auto cursor-pointer hover:bg-brand hover:text-white" : ""}`}
               >
                 {p.m.flag} {p.m.label}
               </div>
