@@ -18,9 +18,6 @@ export type GlobeMarker = {
   rank?: number;
 };
 
-/** Die zwei Federn (Bildmarke) hängen wie am Traumfänger unter der Kugel. Maße von public/feathers-hang.png. */
-const FEATHERS = { w: 213, h: 373, anchor: 0.49, scale: 0.24 };
-
 // Corporate Design Standing Rock: Schwarz, Weiß und Orange #ff5800.
 const OCEAN = "#0d0d0d";
 const LAND = "#4a1d06";
@@ -158,7 +155,7 @@ export default function Globe({
   function up() { dragging.current = null; }
 
   return (
-    <div ref={wrap} className="mx-auto w-full max-w-[520px]" style={{ paddingBottom: size ? Math.round(size * FEATHERS.scale * (FEATHERS.h / FEATHERS.w)) : 0 }}>
+    <div ref={wrap} className="mx-auto w-full max-w-[520px]">
       <div
         className="relative mx-auto touch-pan-y select-none rounded-full shadow-[0_0_60px_rgba(255,88,0,0.25)] ring-[3px] ring-brand"
         style={{ width: size || "100%", height: size || undefined, aspectRatio: "1 / 1" }}
@@ -167,24 +164,15 @@ export default function Globe({
         aria-label={label ?? `Globe with handicaps: ${placed.map((p) => `${p.m.label} ${p.m.value ?? ""}`).join(", ")}`}
       >
         <canvas ref={canvas} style={{ width: size, height: size }} className="block rounded-full" />
-        {size > 0 && (
-          <Image
-            src="/feathers-hang.png"
-            alt=""
-            width={FEATHERS.w}
-            height={FEATHERS.h}
-            aria-hidden
-            priority={false}
-            className="pointer-events-none absolute origin-top motion-safe:animate-sway"
-            style={{
-              width: Math.round(size * FEATHERS.scale),
-              height: "auto",
-              top: "calc(100% + 1px)",
-              left: `calc(50% - ${FEATHERS.anchor * size * FEATHERS.scale}px)`,
-              transformOrigin: `${FEATHERS.anchor * 100}% 0`,
-            }}
-          />
-        )}
+        {/* Wasserzeichen: Traumfänger-Bildmarke von Standing Rock über der Kugel, unter den Markern. */}
+        <Image
+          src="/feathers.png"
+          alt=""
+          width={215}
+          height={492}
+          aria-hidden
+          className="pointer-events-none absolute left-1/2 top-1/2 h-[86%] w-auto -translate-x-1/2 -translate-y-1/2 opacity-35 mix-blend-screen"
+        />
         <div className="pointer-events-none absolute inset-0">
           {placed.map((p) =>
             p.m.value !== undefined ? (
