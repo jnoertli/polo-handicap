@@ -26,11 +26,12 @@ export type SearchHit = {
   id: number;
   name: string;
   nationality: string | null;
-  handicaps: { committee: string; countryCode: string | null; category: string; value: number }[];
+  handicaps: { committee: string; countryCode: string | null; category: string; value: number | null }[];
 };
 
 /** Alle Suchwörter müssen im Namen vorkommen (Reihenfolge egal, ohne Akzente und Groß-/Kleinschreibung). */
-export async function searchPlayers(q: string, limit = 8): Promise<SearchHit[]> {
+/** Ohne `reveal` (nicht eingeloggt) werden nur die Komitees genannt, nie die Werte. */
+export async function searchPlayers(q: string, limit = 8, reveal = false): Promise<SearchHit[]> {
   const tokens = normalize(q).split(" ").filter(Boolean).slice(0, 5);
   if (tokens.length === 0 || normalize(q).length < 2) return [];
 
@@ -48,11 +49,11 @@ export async function searchPlayers(q: string, limit = 8): Promise<SearchHit[]> 
 
   return players.map((p) => {
     const handicaps = pickLists(p.handicaps).flatMap(({ main }) =>
-      main.map((h) => ({
+      (reveal ? main : main.slice(0, 1)).map((h) => ({
         committee: h.list.committee.abbreviation || h.list.committee.name,
         countryCode: h.list.committee.countryCode,
-        category: h.category,
-        value: h.value,
+        category: reveal ? h.category : "UNSPECIFIED",
+        value: reveal ? h.value : null,
       })),
     );
     return { id: p.id, name: p.fullName, nationality: p.nationality, handicaps };

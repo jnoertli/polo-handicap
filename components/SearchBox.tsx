@@ -9,6 +9,7 @@ export default function SearchBox() {
   const router = useRouter();
   const [q, setQ] = useState("");
   const [hits, setHits] = useState<SearchHit[] | null>(null);
+  const [locked, setLocked] = useState(false);
   const [error, setError] = useState(false);
   const [active, setActive] = useState(-1);
   const seq = useRef(0);
@@ -27,6 +28,7 @@ export default function SearchBox() {
         const data = await res.json();
         if (mine === seq.current) {
           setHits(data.hits);
+          setLocked(!!data.locked);
           setError(false);
           setActive(-1);
         }
@@ -96,7 +98,7 @@ export default function SearchBox() {
                       <span key={k} className="rounded-full border border-slate-200 px-2.5 py-0.5 text-sm text-slate-700">
                         {flag(x.countryCode)} {x.committee}
                         {CATEGORY_LABEL[x.category] ? ` ${CATEGORY_LABEL[x.category]}` : ""}{" "}
-                        <b className="text-brand-dark">{formatHandicap(x.value)}</b>
+                        <b className="text-brand-dark">{x.value === null ? "🔒" : formatHandicap(x.value)}</b>
                       </span>
                     ))}
                   </span>
@@ -104,6 +106,11 @@ export default function SearchBox() {
               </li>
             ))}
           </ul>
+          {locked && hits && hits.length > 0 && (
+            <p className="border-t border-slate-100 bg-slate-50 px-5 py-3 text-sm text-slate-600">
+              🔒 <a href="/register" className="font-semibold text-brand-dark underline">Sign up free</a> or <a href="/login" className="font-semibold text-brand-dark underline">log in</a> to see the handicaps.
+            </p>
+          )}
         </div>
       )}
     </div>

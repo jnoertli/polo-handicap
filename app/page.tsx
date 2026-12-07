@@ -6,6 +6,7 @@ import Directory from "@/components/Directory";
 import { getStats } from "@/lib/queries";
 import { getDirectory } from "@/lib/fip";
 import { flag } from "@/lib/text";
+import AccountNav from "@/components/AccountNav";
 
 export const dynamic = "force-dynamic";
 
@@ -17,8 +18,9 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ t
   const withHandicaps = (stats?.committees ?? []).map((c) => c.countryCode).filter((c): c is string => !!c);
 
   return (
-    <main className={`mx-auto flex min-h-screen ${associations ? "max-w-4xl" : "max-w-3xl"} flex-col items-center px-4 pb-10 pt-12 text-center sm:pt-20`}>
-      <Image src="/feathers.png" alt="" width={80} height={190} priority className="h-28 w-auto sm:h-36" />
+    <main className={`mx-auto flex min-h-screen ${associations ? "max-w-4xl" : "max-w-3xl"} flex-col items-center px-4 pb-10 pt-6 text-center sm:pt-8`}>
+      <div className="w-full"><AccountNav /></div>
+      <Image src="/feathers.png" alt="" width={80} height={190} priority className="mt-6 h-28 w-auto sm:mt-10 sm:h-36" />
       <h1 className="mt-8 text-5xl sm:text-6xl">
         <Wordmark />
       </h1>
