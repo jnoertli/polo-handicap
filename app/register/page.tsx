@@ -9,7 +9,8 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Create your free account – HandicAPP" };
 
 export default async function Page({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
-  const next = safeNext((await searchParams).next);
+  const raw = (await searchParams).next;
+  const next = raw ? safeNext(raw) : "/me";
   if (await getUser()) redirect(next);
   return (
     <main className="mx-auto max-w-3xl px-4 pb-16 pt-6 text-center">

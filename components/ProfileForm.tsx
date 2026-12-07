@@ -1,0 +1,92 @@
+"use client";
+
+import { useState } from "react";
+import { flag } from "@/lib/text";
+
+type Props = {
+  initial: { displayName: string; role: "PROFESSIONAL" | "PATRON" | null; countries: string[]; team: string; bio: string; contact: string; listed: boolean };
+  countries: { code: string; name: string }[];
+  profileId: number | null;
+};
+
+export default function ProfileForm({ initial, countries, profileId }: Props) {
+  const [f, setF] = useState(initial);
+  const [pick, setPick] = useState("");
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const names = new Map(countries.map((c) => [c.code, c.name]));
+  const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => setF((x) => ({ ...x, [k]: v }));
+
+  async function save(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true); setMsg(null);
+    const res = await fetch("/api/profile", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(f) }).catch(() => null);
+    const data = await res?.json().catch(() => ({}));
+    setBusy(false);
+    if (res?.ok) { setMsg({ ok: true, text: "Saved." }); if (!profileId) window.location.href = `/u/${data.id}`; }
+    else setMsg({ ok: false, text: data?.error ?? "Saving failed. Please try again." });
+  }
+
+  async function remove() {
+    if (!confirm("Delete your account and profile permanently? This cannot be undone.")) return;
+    const res = await fetch("/api/account", { method: "DELETE" });
+    if (res.ok) window.location.href = "/";
+  }
+
+  const input = "mt-1 w-full rounded-xl border border-slate-200 bg-white px-4 py-3 outline-none focus:border-brand focus:ring-2 focus:ring-brand/20";
+  return (
+    <form onSubmit={save} className="mx-auto mt-6 w-full max-w-lg space-y-5 text-left">
+      <label className="block text-sm font-medium">Name
+        <input required maxLength={60} value={f.displayName} onChange={(e) => set("displayName", e.target.value)} className={input} />
+      </label>
+
+      <fieldset>
+        <legend className="text-sm font-medium">I play as</legend>
+        <div className="mt-1 flex flex-wrap gap-2">
+          {([["PROFESSIONAL", "Professional"], ["PATRON", "Patron / Amateur"]] as const).map(([k, l]) => (
+            <button key={k} type="button" aria-pressed={f.role === k} onClick={() => set("role", f.role === k ? null : k)}
+              className={`rounded-full border px-4 py-2 text-sm font-medium ${f.role === k ? "border-brand bg-brand text-white" : "border-slate-200 bg-white text-slate-700 hover:border-brand"}`}>{l}</button>
+          ))}
+        </div>
+      </fieldset>
+
+      <div>
+        <p className="text-sm font-medium">Countries where I play polo</p>
+        <div className="mt-1 flex gap-2">
+          <select value={pick} onChange={(e) => setPick(e.target.value)} className="min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-3 py-3" aria-label="Add a country">
+            <option value="">Add a country…</option>
+            {countries.filter((c) => !f.countries.includes(c.code)).map((c) => <option key={c.code} value={c.code}>{flag(c.code)} {c.name}</option>)}
+          </select>
+          <button type="button" disabled={!pick} onClick={() => { set("countries", [...f.countries, pick]); setPick(""); }}
+            className="rounded-xl bg-slate-900 px-4 text-sm font-semibold text-white disabled:opacity-40">Add</button>
+        </div>
+        <ul className="mt-2 flex flex-wrap gap-2">
+          {f.countries.map((c) => (
+            <li key={c} className="flex items-center gap-1 rounded-full border border-slate-200 bg-white py-1 pl-3 pr-1 text-sm">
+              {flag(c)} {names.get(c) ?? c}
+              <button type="button" aria-label={`Remove ${names.get(c) ?? c}`} onClick={() => set("countries", f.countries.filter((x) => x !== c))} className="rounded-full px-2 text-slate-500 hover:bg-slate-100">×</button>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <label className="block text-sm font-medium">Team
+        <input maxLength={80} value={f.team} onChange={(e) => set("team", e.target.value)} placeholder="e.g. your team or club" className={input} />
+      </label>
+      <label className="block text-sm font-medium">About me <span className="font-normal text-slate-500">(optional)</span>
+        <textarea maxLength={600} rows={4} value={f.bio} onChange={(e) => set("bio", e.target.value)} className={input} />
+      </label>
+      <label className="block text-sm font-medium">How others can reach me <span className="font-normal text-slate-500">(optional, e.g. Instagram or email)</span>
+        <input maxLength={120} value={f.contact} onChange={(e) => set("contact", e.target.value)} className={input} />
+      </label>
+      <label className="flex items-start gap-2 text-sm text-slate-600">
+        <input type="checkbox" checked={f.listed} onChange={(e) => set("listed", e.target.checked)} className="mt-1" />
+        <span>Show my profile in the member directory. Profiles are only visible to logged-in members.</span>
+      </label>
+
+      {msg && <p role="status" className={`rounded-xl px-4 py-2 text-sm ${msg.ok ? "bg-emerald-50 text-emerald-800" : "bg-red-50 text-red-800"}`}>{msg.text}</p>}
+      <button disabled={busy} className="w-full rounded-full bg-brand px-6 py-3 font-semibold text-white hover:bg-brand-dark disabled:opacity-50">{busy ? "…" : "Save profile"}</button>
+      <p className="pt-4 text-center text-sm"><button type="button" onClick={remove} className="text-slate-500 underline hover:text-red-700">Delete my account</button></p>
+    </form>
+  );
+}

@@ -206,3 +206,10 @@ export const FIP_COUNTRY_CODE: Record<string, string> = {
   "ZAMBIA": "ZM",
   "ZIMBABWE": "ZW",
 };
+
+/** Länder, die man im Profil wählen kann (alle mit bekannter Position oder FIP-Mitgliedschaft). */
+export const PROFILE_COUNTRY_CODES: string[] = [...new Set([...Object.keys(COUNTRY_GEO), ...Object.values(FIP_COUNTRY_CODE)])].sort();
+
+export function countryName(code: string): string {
+  try { return new Intl.DisplayNames(["en"], { type: "region" }).of(code) ?? code; } catch { return code; }
+}

@@ -144,4 +144,30 @@ model User {
   /// scrypt: salt:hash (hex)
   passwordHash String
   createdAt    DateTime @default(now())
+  profile      Profile?
+}
+
+enum ProfileRole {
+  PROFESSIONAL
+  PATRON // Patron / Amateur
+}
+
+/// Steckbrief eines registrierten Nutzers; für andere eingeloggte Nutzer sichtbar.
+model Profile {
+  id          Int          @id @default(autoincrement())
+  userId      Int          @unique
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  displayName String
+  role        ProfileRole?
+  /// ISO-Ländercodes, in denen die Person Polo spielt
+  countries   String[]
+  team        String?
+  bio         String?
+  /// frei wählbar (z. B. Instagram oder E-Mail), nur für eingeloggte Nutzer sichtbar
+  contact     String?
+  /// im Mitgliederverzeichnis auffindbar
+  listed      Boolean      @default(true)
+  updatedAt   DateTime     @updatedAt
+
+  @@index([listed])
 }
