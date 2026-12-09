@@ -24,7 +24,7 @@ const OCEAN = "#0d0d0d";
 // Drei Orange-Stufen: Kontinente (dunkel), Federn (mittel), Länder mit Handicap (knallig).
 const LAND = "#4a1d06";
 const LAND_ACTIVE = "#ff5800";
-const FEATHER_ALPHA = 0.6;
+const FEATHER_ALPHA = 0.28;
 const BORDER = "#0d0d0d";
 
 export default function Globe({
