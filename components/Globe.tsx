@@ -20,7 +20,7 @@ export type GlobeMarker = {
 };
 
 // Corporate Design Standing Rock: Schwarz, Weiß und Orange #ff5800.
-const OCEAN = "#0d0d0d";
+const OCEAN = "#13293f"; // leichter Blauton für das Meer
 // Drei Orange-Stufen: Kontinente (dunkel), Federn (mittel), Länder mit Handicap (knallig).
 const LAND = "#4a1d06";
 const LAND_ACTIVE = "#ff5800";
@@ -113,7 +113,7 @@ export default function Globe({
       g.clearRect(0, 0, size, size);
 
       g.beginPath(); path({ type: "Sphere" }); g.fillStyle = OCEAN; g.fill();
-      g.beginPath(); path(grat); g.strokeStyle = "rgba(255,255,255,0.06)"; g.lineWidth = 0.5; g.stroke();
+      g.beginPath(); path(grat); g.strokeStyle = "rgba(160,200,255,0.10)"; g.lineWidth = 0.5; g.stroke();
 
       const active = world!.features.filter((f) => activeIds.has(String(f.id)));
       const draws = (fs: typeof active, fill: string) => {
