@@ -90,6 +90,8 @@ model Handicap {
   enabled    Boolean?
   /// Club laut Liste, falls angegeben.
   club       String?
+  /// Laut Liste vorläufiges Handicap (z. B. Südafrika: Wert mit Zusatz „T“).
+  temporary  Boolean          @default(false)
 
   @@unique([playerId, listId, category])
   @@index([listId])

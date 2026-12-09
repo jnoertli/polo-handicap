@@ -1,7 +1,7 @@
 /** Werte aus Listen robust lesen. Nichts wird geraten: Unlesbares wird gemeldet. */
 
 export type HcpParse =
-  | { kind: "value"; value: number }
+  | { kind: "value"; value: number; temporary?: boolean }
   | { kind: "empty" }
   | { kind: "unknown"; raw: string } // z. B. "?" oder "-": die Liste nennt bewusst keinen Wert
   | { kind: "invalid"; raw: string };
@@ -9,13 +9,16 @@ export type HcpParse =
 export const HCP_MIN = -10;
 export const HCP_MAX = 15;
 
-export function parseHandicap(raw: string | null | undefined): HcpParse {
-  const s = (raw ?? "").trim();
+export function parseHandicap(raw: string | null | undefined, temporarySuffix = false): HcpParse {
+  let s = (raw ?? "").trim();
+  let temporary = false;
+  // Manche Listen kennzeichnen vorläufige Werte mit Zusatz „T“ (z. B. „-1T“); nur wenn die Zuordnung das ausdrücklich erlaubt.
+  if (temporarySuffix && /^[+\-−–]?\d+([.,]\d+)?\s*T$/i.test(s)) { s = s.replace(/\s*T$/i, ""); temporary = true; }
   if (s === "") return { kind: "empty" };
   if (/^(\?+|-|–|—|n\/?a|tbd|nd|k\.?a\.?)$/i.test(s)) return { kind: "unknown", raw: s };
   const n = Number(s.replace(/^\+/, "").replace(/[−–]/g, "-").replace(",", "."));
   if (!Number.isFinite(n) || n < HCP_MIN || n > HCP_MAX) return { kind: "invalid", raw: s };
-  return { kind: "value", value: n };
+  return temporary ? { kind: "value", value: n, temporary } : { kind: "value", value: n };
 }
 
 /** Datum -> YYYY-MM-DD. Erlaubt TT.MM.JJJJ, TT/MM/JJJJ, TT-MM-JJJJ und JJJJ-MM-TT. */

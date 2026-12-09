@@ -34,7 +34,7 @@ export default async function PlayerPage({ params }: { params: Promise<{ id: str
     title: `${flag(c.committee.countryCode)} ${c.committee.abbreviation || c.committee.country}`,
     committeeName: c.committee.name,
     website: c.committee.website ?? null,
-    values: c.values.map((v) => ({ label: CATEGORY_LABEL[v.category] ?? "", value: hv(v.value) })),
+    values: c.values.map((v) => ({ label: [CATEGORY_LABEL[v.category], v.temporary ? "temporary" : ""].filter(Boolean).join(" · "), value: hv(v.value) })),
     club: c.club,
     listDate: fmt(c.validFrom),
     listDateLabel: c.mainIsUpcoming ? "Valid from" : "List as of",
@@ -105,7 +105,7 @@ export default async function PlayerPage({ params }: { params: Promise<{ id: str
                 {c.values.map((v) => (
                   <p key={v.category} className="leading-tight">
                     <span className="text-4xl font-bold text-brand">{hv(v.value)}</span>
-                    {CATEGORY_LABEL[v.category] && <span className="ml-2 text-sm text-slate-500">{CATEGORY_LABEL[v.category]}</span>}
+                    {(CATEGORY_LABEL[v.category] || v.temporary) && <span className="ml-2 text-sm text-slate-500">{[CATEGORY_LABEL[v.category], v.temporary ? "temporary" : ""].filter(Boolean).join(" · ")}</span>}
                   </p>
                 ))}
               </div>

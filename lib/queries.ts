@@ -96,11 +96,11 @@ export async function getPlayerProfile(id: number) {
       club: hs.find((h) => h.club)?.club ?? null,
       validUntil: hs.find((h) => h.validUntil)?.validUntil ?? null,
       enabled: hs.find((h) => h.enabled !== null)?.enabled ?? null,
-      values: hs.map((h) => ({ category: h.category, value: h.value })),
+      values: hs.map((h) => ({ category: h.category, value: h.value, temporary: h.temporary })),
       upcoming: upcoming && {
         validFrom: upcoming[0].list.validFrom,
         note: upcoming[0].list.note,
-        values: upcoming.map((h) => ({ category: h.category, value: h.value })),
+        values: upcoming.map((h) => ({ category: h.category, value: h.value, temporary: h.temporary })),
       },
     };
   });
