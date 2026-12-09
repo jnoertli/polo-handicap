@@ -5,6 +5,7 @@ import Directory from "@/components/Directory";
 import { getStats } from "@/lib/queries";
 import { getDirectory } from "@/lib/fip";
 import { flag } from "@/lib/text";
+import BrandLockup from "@/components/BrandLockup";
 import AccountNav from "@/components/AccountNav";
 
 export const dynamic = "force-dynamic";
@@ -20,7 +21,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ t
     <main className={`mx-auto flex min-h-screen ${associations ? "max-w-4xl" : "max-w-3xl"} flex-col items-center px-4 pb-10 pt-6 text-center sm:pt-8`}>
       <div className="w-full"><AccountNav /></div>
       <h1 className="mt-6 sm:mt-8">
-        <Image src="/brand-lockup.png" alt="HandicAPP by Standing Rock" width={777} height={777} priority className="h-auto w-64 sm:w-80" />
+        <BrandLockup className="w-64 sm:w-80" />
       </h1>
       <p className="mt-4 text-lg text-slate-600 sm:text-xl">Every official handicap of a polo player, worldwide.</p>
 
