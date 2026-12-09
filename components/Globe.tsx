@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { geoCentroid, geoDistance, geoGraticule10, geoOrthographic, geoPath } from "d3-geo";
 import { feature } from "topojson-client";
@@ -22,8 +21,10 @@ export type GlobeMarker = {
 
 // Corporate Design Standing Rock: Schwarz, Weiß und Orange #ff5800.
 const OCEAN = "#0d0d0d";
+// Drei Orange-Stufen: Kontinente (dunkel), Federn (mittel), Länder mit Handicap (knallig).
 const LAND = "#4a1d06";
 const LAND_ACTIVE = "#ff5800";
+const FEATHER_ALPHA = 0.6;
 const BORDER = "#0d0d0d";
 
 export default function Globe({
@@ -92,6 +93,11 @@ export default function Globe({
     const projection = geoOrthographic().translate([size / 2, size / 2]).scale(radius).clipAngle(90);
     const path = geoPath(projection, ctx);
     const grat = geoGraticule10();
+    // Wasserzeichen (Traumfänger) wird auf der Leinwand gezeichnet: über Ozean und Kontinenten, unter den Ländern mit Handicap.
+    const mark = new window.Image();
+    mark.src = "/feathers.png";
+    const boundsPath = geoPath(projection);
+    const byId = new Map(world.features.map((f) => [String(f.id), f]));
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     // Wichtigste zuerst: bei Überlappung gewinnt der kleinere Rang.
     const order = [...placed].sort((a, b) => (a.m.rank ?? 99) - (b.m.rank ?? 99) || a.i - b.i);
@@ -109,12 +115,22 @@ export default function Globe({
       g.beginPath(); path({ type: "Sphere" }); g.fillStyle = OCEAN; g.fill();
       g.beginPath(); path(grat); g.strokeStyle = "rgba(255,255,255,0.06)"; g.lineWidth = 0.5; g.stroke();
 
-      for (const f of world!.features) {
-        g.beginPath(); path(f as Feature);
-        g.fillStyle = activeIds.has(String(f.id)) ? LAND_ACTIVE : LAND;
-        g.fill();
-        g.strokeStyle = BORDER; g.lineWidth = 0.6; g.stroke();
+      const active = world!.features.filter((f) => activeIds.has(String(f.id)));
+      const draws = (fs: typeof active, fill: string) => {
+        for (const f of fs) {
+          g.beginPath(); path(f as Feature);
+          g.fillStyle = fill; g.fill();
+          g.strokeStyle = BORDER; g.lineWidth = 0.6; g.stroke();
+        }
+      };
+      draws(world!.features.filter((f) => !activeIds.has(String(f.id))), LAND);
+      if (mark.complete && mark.naturalWidth) {
+        const mh = size * 0.29, mw = (mh * mark.naturalWidth) / mark.naturalHeight;
+        g.save(); g.globalAlpha = FEATHER_ALPHA;
+        g.drawImage(mark, size / 2 - mw / 2, size / 2 - mh / 2, mw, mh);
+        g.restore();
       }
+      draws(active, LAND_ACTIVE);
 
       g.beginPath(); path({ type: "Sphere" }); g.strokeStyle = "rgba(255,88,0,0.7)"; g.lineWidth = 1.5; g.stroke();
       const shade = g.createRadialGradient(size * 0.38, size * 0.32, radius * 0.1, size / 2, size / 2, radius);
@@ -124,6 +140,7 @@ export default function Globe({
       // Marker direkt im DOM positionieren (kein React-Rendering pro Bild).
       const mid: [number, number] = [-rotation.current[0], -rotation.current[1]];
       const taken: { x: number; y: number; w: number; h: number }[] = [];
+      const links: { pt: [number, number]; r: { x: number; y: number; w: number; h: number } }[] = [];
       for (const p of order) {
         const el = markerEls.current[p.i];
         if (!el) continue;
@@ -132,14 +149,41 @@ export default function Globe({
         let show = !!front;
         if (show && pt) {
           const big = p.m.value !== undefined;
-          const w = big ? 70 : 12 + (p.m.label.length + 3) * 6.5;
-          const h = big ? 48 : 20;
-          const r = { x: pt[0] - w / 2, y: pt[1] - h, w, h };
-          if (taken.some((t) => r.x < t.x + t.w + 2 && r.x + r.w + 2 > t.x && r.y < t.y + t.h + 2 && r.y + r.h + 2 > t.y)) show = false;
+          let w = el.offsetWidth || (big ? 70 : 12 + (p.m.label.length + 3) * 6.5);
+          let h = el.offsetHeight || (big ? 48 : 20);
+          let r = { x: pt[0] - w / 2, y: pt[1] - h, w, h };
+          let side = false;
+          const overlaps = (c: { x: number; y: number }) => taken.some((t) => c.x < t.x + t.w + 2 && c.x + w + 2 > t.x && c.y < t.y + t.h + 2 && c.y + h + 2 > t.y);
+          if (big) {
+            // Blase neben das Land setzen, damit dessen Umriss frei bleibt: rechts, links, oben, unten.
+            const feat = byId.get(p.geo.id);
+            const bb = feat ? boundsPath.bounds(feat as Feature) : null;
+            const ok = bb && [bb[0][0], bb[0][1], bb[1][0], bb[1][1]].every(Number.isFinite);
+            const [x0, y0] = ok ? bb![0] : [pt[0] - 4, pt[1] - 4];
+            const [x1, y1] = ok ? bb![1] : [pt[0] + 4, pt[1] + 4];
+            const gap = 12, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+            const cands = [
+              { x: x1 + gap, y: cy - h / 2 }, { x: x0 - gap - w, y: cy - h / 2 },
+              { x: cx - w / 2, y: y0 - gap - h }, { x: cx - w / 2, y: y1 + gap },
+            ];
+            const lim = radius - 3;
+            const inside = (c: { x: number; y: number }) =>
+              [[c.x, c.y], [c.x + w, c.y], [c.x, c.y + h], [c.x + w, c.y + h]].every(([x, y]) => Math.hypot(x - size / 2, y - size / 2) <= lim);
+            const pick = cands.find((c) => inside(c) && !overlaps(c));
+            if (pick) { r = { ...pick, w, h }; side = true; links.push({ pt, r }); }
+          }
+          if (taken.some((t) => r.x < t.x + t.w + 2 && r.x + r.w + 2 > t.x && r.y < t.y + t.h + 2 && r.y + r.h + 2 > t.y)) { show = false; if (side) links.pop(); }
           else taken.push(r);
-          el.style.transform = `translate(${pt[0]}px, ${pt[1]}px) translate(-50%, -100%)`;
+          el.style.transform = side ? `translate(${r.x}px, ${r.y}px)` : `translate(${pt[0]}px, ${pt[1]}px) translate(-50%, -100%)`;
         }
         el.style.visibility = show ? "visible" : "hidden";
+      }
+      // Verbindungslinie vom Land zur Blase.
+      g.lineWidth = 1.5; g.strokeStyle = "rgba(255,255,255,0.85)"; g.fillStyle = "#fff";
+      for (const l of links) {
+        const ex = Math.max(l.r.x, Math.min(l.pt[0], l.r.x + l.r.w)), ey = Math.max(l.r.y, Math.min(l.pt[1], l.r.y + l.r.h));
+        g.beginPath(); g.moveTo(l.pt[0], l.pt[1]); g.lineTo(ex, ey); g.stroke();
+        g.beginPath(); g.arc(l.pt[0], l.pt[1], 2.5, 0, Math.PI * 2); g.fill();
       }
       raf = requestAnimationFrame(draw);
     }
@@ -170,15 +214,6 @@ export default function Globe({
         aria-label={label ?? `Globe with handicaps: ${placed.map((p) => `${p.m.label} ${p.m.value ?? ""}`).join(", ")}`}
       >
         <canvas ref={canvas} style={{ width: size, height: size }} className="block rounded-full" />
-        {/* Wasserzeichen: Traumfänger-Bildmarke von Standing Rock, sehr dezent, unter den Markern. */}
-        <Image
-          src="/feathers.png"
-          alt=""
-          width={215}
-          height={492}
-          aria-hidden
-          className="pointer-events-none absolute left-1/2 top-1/2 h-[86%] w-auto -translate-x-1/2 -translate-y-1/2 opacity-[0.14] mix-blend-screen"
-        />
         <div className="pointer-events-none absolute inset-0">
           {placed.map((p) =>
             p.m.value !== undefined ? (
