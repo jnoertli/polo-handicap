@@ -28,7 +28,7 @@ export default async function Me() {
       <ProfileForm
         profileId={p?.id ?? null}
         countries={countries}
-        initial={{ displayName: p?.displayName ?? "", kind: p?.kind ?? "PLAYER", otherRole: p?.otherRole ?? "", role: p?.role ?? null, countries: p?.countries ?? [], team: p?.team ?? "", bio: p?.bio ?? "", contact: p?.contact ?? "", listed: p?.listed ?? true }}
+        initial={{ displayName: p?.displayName ?? "", kind: p?.kind ?? "PLAYER", otherRole: p?.otherRole ?? "", role: p?.role ?? null, countries: p?.countries ?? [], team: p?.team ?? "", bio: p?.bio ?? "", contact: p?.contact ?? "", phone: p?.phone ?? "", listed: p?.listed ?? true }}
       />
     </main>
   );

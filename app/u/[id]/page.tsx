@@ -41,6 +41,14 @@ export default async function MemberPage({ params }: { params: Promise<{ id: str
               <dd className="mt-1 flex flex-wrap gap-2">{p.countries.map((c) => <span key={c} className="rounded-full border border-slate-200 px-3 py-1">{flag(c)} {countryName(c)}</span>)}</dd></div>
           )}
           {p.bio && <div><dt className="text-slate-500">About</dt><dd className="whitespace-pre-line text-base">{p.bio}</dd></div>}
+          {p.phone && (
+            <div><dt className="text-slate-500">Phone</dt>
+              <dd className="text-base">
+                <a href={`tel:${p.phone.replace(/\s/g, "")}`} className="font-medium">{p.phone}</a>
+                <a href={`https://wa.me/${p.phone.replace(/\D/g, "")}`} target="_blank" rel="noopener noreferrer nofollow"
+                  className="ml-3 inline-block rounded-full bg-emerald-600 px-3 py-1 text-sm font-semibold text-white hover:bg-emerald-700">WhatsApp</a>
+              </dd></div>
+          )}
           {p.contact && <div><dt className="text-slate-500">Contact</dt><dd className="break-words text-base">{p.contact}</dd></div>}
         </dl>
         {own && (

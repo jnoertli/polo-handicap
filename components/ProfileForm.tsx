@@ -6,7 +6,7 @@ import { flag } from "@/lib/text";
 import { OTHER_ROLES } from "@/lib/profile-roles";
 
 type Props = {
-  initial: { displayName: string; kind: "PLAYER" | "OTHER"; otherRole: string; role: "PROFESSIONAL" | "PATRON" | null; countries: string[]; team: string; bio: string; contact: string; listed: boolean };
+  initial: { displayName: string; kind: "PLAYER" | "OTHER"; otherRole: string; role: "PROFESSIONAL" | "PATRON" | null; countries: string[]; team: string; bio: string; contact: string; phone: string; listed: boolean };
   countries: { code: string; name: string }[];
   profileId: number | null;
 };
@@ -99,6 +99,10 @@ export default function ProfileForm({ initial, countries, profileId }: Props) {
       </label>
       <label className="block text-sm font-medium">How others can reach me <span className="font-normal text-slate-500">(optional, e.g. Instagram or email)</span>
         <input maxLength={120} value={f.contact} onChange={(e) => set("contact", e.target.value)} className={input} />
+      </label>
+      <label className="block text-sm font-medium">Phone number <span className="font-normal text-slate-500">(optional, with country code, e.g. +41 79 123 45 67 – to connect via WhatsApp)</span>
+        <input type="tel" inputMode="tel" autoComplete="tel" maxLength={30} value={f.phone} onChange={(e) => set("phone", e.target.value)} placeholder="+41 79 123 45 67" className={input} />
+        <span className="mt-1 block text-xs font-normal text-slate-500">Visible only to logged-in members.</span>
       </label>
       <label className="flex items-start gap-2 text-sm text-slate-600">
         <input type="checkbox" checked={f.listed} onChange={(e) => set("listed", e.target.checked)} className="mt-1" />
