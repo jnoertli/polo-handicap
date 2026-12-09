@@ -147,6 +147,12 @@ model User {
   profile      Profile?
 }
 
+/// Spielt die Person selbst Polo oder ist sie in anderer Rolle dabei?
+enum ProfileKind {
+  PLAYER
+  OTHER
+}
+
 enum ProfileRole {
   PROFESSIONAL
   PATRON // Patron / Amateur
@@ -158,6 +164,9 @@ model Profile {
   userId      Int          @unique
   user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
   displayName String
+  kind        ProfileKind  @default(PLAYER)
+  /// bei kind = OTHER: Rolle aus der Liste in lib/profile.ts (OTHER_ROLES)
+  otherRole   String?
   role        ProfileRole?
   /// ISO-Ländercodes, in denen die Person Polo spielt
   countries   String[]

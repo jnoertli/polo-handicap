@@ -3,8 +3,10 @@
 import { useState } from "react";
 import { flag } from "@/lib/text";
 
+import { OTHER_ROLES } from "@/lib/profile-roles";
+
 type Props = {
-  initial: { displayName: string; role: "PROFESSIONAL" | "PATRON" | null; countries: string[]; team: string; bio: string; contact: string; listed: boolean };
+  initial: { displayName: string; kind: "PLAYER" | "OTHER"; otherRole: string; role: "PROFESSIONAL" | "PATRON" | null; countries: string[]; team: string; bio: string; contact: string; listed: boolean };
   countries: { code: string; name: string }[];
   profileId: number | null;
 };
@@ -41,17 +43,36 @@ export default function ProfileForm({ initial, countries, profileId }: Props) {
       </label>
 
       <fieldset>
-        <legend className="text-sm font-medium">I play as</legend>
+        <legend className="text-sm font-medium">I’m a…</legend>
         <div className="mt-1 flex flex-wrap gap-2">
-          {([["PROFESSIONAL", "Professional"], ["PATRON", "Patron / Amateur"]] as const).map(([k, l]) => (
-            <button key={k} type="button" aria-pressed={f.role === k} onClick={() => set("role", f.role === k ? null : k)}
-              className={`rounded-full border px-4 py-2 text-sm font-medium ${f.role === k ? "border-brand bg-brand text-white" : "border-slate-200 bg-white text-slate-700 hover:border-brand"}`}>{l}</button>
+          {([["PLAYER", "Player"], ["OTHER", "Other"]] as const).map(([k, l]) => (
+            <button key={k} type="button" aria-pressed={f.kind === k} onClick={() => set("kind", k)}
+              className={`rounded-full border px-4 py-2 text-sm font-medium ${f.kind === k ? "border-brand bg-brand text-white" : "border-slate-200 bg-white text-slate-700 hover:border-brand"}`}>{l}</button>
           ))}
         </div>
       </fieldset>
 
+      {f.kind === "PLAYER" ? (
+        <fieldset>
+          <legend className="text-sm font-medium">I play as</legend>
+          <div className="mt-1 flex flex-wrap gap-2">
+            {([["PROFESSIONAL", "Professional"], ["PATRON", "Patron / Amateur"]] as const).map(([k, l]) => (
+              <button key={k} type="button" aria-pressed={f.role === k} onClick={() => set("role", f.role === k ? null : k)}
+                className={`rounded-full border px-4 py-2 text-sm font-medium ${f.role === k ? "border-brand bg-brand text-white" : "border-slate-200 bg-white text-slate-700 hover:border-brand"}`}>{l}</button>
+            ))}
+          </div>
+        </fieldset>
+      ) : (
+        <label className="block text-sm font-medium">Specify
+          <select required value={f.otherRole} onChange={(e) => set("otherRole", e.target.value)} className={input}>
+            <option value="">Choose your role…</option>
+            {OTHER_ROLES.map((r) => <option key={r} value={r}>{r}</option>)}
+          </select>
+        </label>
+      )}
+
       <div>
-        <p className="text-sm font-medium">Countries where I play polo</p>
+        <p className="text-sm font-medium">{f.kind === "PLAYER" ? "Countries where I play polo" : "Countries where I’m active in polo"}</p>
         <div className="mt-1 flex gap-2">
           <select value={pick} onChange={(e) => setPick(e.target.value)} className="min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-3 py-3" aria-label="Add a country">
             <option value="">Add a country…</option>
@@ -70,7 +91,7 @@ export default function ProfileForm({ initial, countries, profileId }: Props) {
         </ul>
       </div>
 
-      <label className="block text-sm font-medium">Team
+      <label className="block text-sm font-medium">{f.kind === "PLAYER" ? "Team" : "Team / organisation"}
         <input maxLength={80} value={f.team} onChange={(e) => set("team", e.target.value)} placeholder="e.g. your team or club" className={input} />
       </label>
       <label className="block text-sm font-medium">About me <span className="font-normal text-slate-500">(optional)</span>

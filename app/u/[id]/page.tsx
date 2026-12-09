@@ -30,11 +30,14 @@ export default async function MemberPage({ params }: { params: Promise<{ id: str
       </div>
       <article className="mx-auto mt-10 max-w-lg rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
         <h1 className="text-3xl font-semibold">{p.displayName}</h1>
-        {p.role && <p className="mt-2 inline-block rounded-full bg-brand/10 px-3 py-1 text-sm font-semibold text-brand-dark">{ROLE_LABEL[p.role]}</p>}
+        <p className="mt-2 flex flex-wrap gap-2 text-sm font-semibold">
+          <span className="rounded-full bg-slate-900 px-3 py-1 text-white">{p.kind === "PLAYER" ? "Player" : p.otherRole}</span>
+          {p.kind === "PLAYER" && p.role && <span className="rounded-full bg-brand/10 px-3 py-1 text-brand-dark">{ROLE_LABEL[p.role]}</span>}
+        </p>
         <dl className="mt-5 space-y-4 text-sm">
           {p.team && <div><dt className="text-slate-500">Team</dt><dd className="text-base font-medium">{p.team}</dd></div>}
           {p.countries.length > 0 && (
-            <div><dt className="text-slate-500">Plays polo in</dt>
+            <div><dt className="text-slate-500">{p.kind === "PLAYER" ? "Plays polo in" : "Active in polo in"}</dt>
               <dd className="mt-1 flex flex-wrap gap-2">{p.countries.map((c) => <span key={c} className="rounded-full border border-slate-200 px-3 py-1">{flag(c)} {countryName(c)}</span>)}</dd></div>
           )}
           {p.bio && <div><dt className="text-slate-500">About</dt><dd className="whitespace-pre-line text-base">{p.bio}</dd></div>}
