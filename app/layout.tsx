@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import "@fontsource/quicksand/700.css";
 import "@fontsource/roboto-slab/700.css";
 import "./globals.css";
 

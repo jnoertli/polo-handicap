@@ -1,11 +1,11 @@
-import Image from "next/image";
 import SearchBox from "@/components/SearchBox";
 import Link from "next/link";
 import Directory from "@/components/Directory";
 import { getStats } from "@/lib/queries";
 import { getDirectory } from "@/lib/fip";
 import { flag } from "@/lib/text";
-import BrandLockup from "@/components/BrandLockup";
+import StandingRockLogo from "@/components/StandingRockLogo";
+import { Wordmark } from "@/components/Logo";
 import AccountNav from "@/components/AccountNav";
 
 export const dynamic = "force-dynamic";
@@ -20,10 +20,12 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ t
   return (
     <main className={`mx-auto flex min-h-screen ${associations ? "max-w-4xl" : "max-w-3xl"} flex-col items-center px-4 pb-10 pt-6 text-center sm:pt-8`}>
       <div className="w-full"><AccountNav /></div>
-      <h1 className="mt-6 sm:mt-8">
-        <BrandLockup className="w-64 sm:w-80" />
+      <h1 className="mt-8 text-5xl sm:mt-12 sm:text-6xl">
+        <Wordmark />
       </h1>
-      <p className="mt-4 text-lg text-slate-600 sm:text-xl">Every official handicap of a polo player, worldwide.</p>
+      <p className="mt-2 text-lg font-semibold lowercase tracking-wide text-slate-500">by</p>
+      <StandingRockLogo className="mt-2 text-3xl sm:text-4xl" />
+      <p className="mt-6 text-lg text-slate-600 sm:text-xl">Every official handicap of a polo player, worldwide.</p>
 
       <nav className="mt-8 inline-flex rounded-full border border-slate-200 bg-white p-1 text-sm font-semibold" aria-label="Sections">
         <Link href="/" scroll={false} aria-current={!associations ? "page" : undefined}
