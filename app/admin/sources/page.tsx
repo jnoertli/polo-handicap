@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Wordmark } from "@/components/Logo";
+import CheckNowButton from "@/components/CheckNowButton";
 import SourceRow, { KIND_LABEL } from "@/components/SourceRow";
 import { adminEnabled, isAdmin } from "@/lib/admin-auth";
 import { prisma } from "@/lib/prisma";
@@ -53,6 +54,12 @@ export default async function SourcesPage() {
       <p className="mt-1 text-sm text-slate-600"><Link href="/admin" className="underline">← Import</Link> · One entry per FIP member. Shows what we already have and how each list can be obtained.</p>
       <p className="mt-4 text-sm"><b>{ok}</b> up to date · <b>{stale}</b> older than a year · <b>{missing}</b> without a list (of {rows.length} entries)</p>
 
+      <div className="mt-4 rounded-2xl border border-slate-200 bg-white p-4 text-sm">
+        <p className="font-semibold">Automatic check</p>
+        <p className="mt-1 text-slate-600">Sources of type “Public web page” or “File at a fixed link” with a link are fetched once a week and compared with the last version. A change only sets a flag below; nothing is imported automatically. Sources with {rows.filter((r) => r.src?.changeDetectedAt).length} change(s) flagged.</p>
+        <CheckNowButton />
+      </div>
+
       <div className="mt-6 space-y-4">
         {rows.map(({ e, src, latest, players, state }) => (
           <section key={e.id} className="rounded-2xl border border-slate-200 bg-white p-4">
@@ -65,9 +72,11 @@ export default async function SourcesPage() {
                 <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold ${badge[state]}`}>{label[state]}</span>
                 {latest && <p className="mt-1 text-slate-500">{players} players · list {fmt(latest)}</p>}
                 {src?.lastCheckedAt && <p className="text-slate-500">checked {fmt(src.lastCheckedAt)}</p>}
+                {src?.autoCheckedAt && <p className="text-slate-500">auto-check {fmt(src.autoCheckedAt)}: {src.autoStatus === "baseline" ? "first snapshot saved" : src.autoStatus}</p>}
+                {src?.changeDetectedAt && <p className="font-semibold text-amber-800">Changed {fmt(src.changeDetectedAt)} – new list?</p>}
               </div>
             </div>
-            <SourceRow fipName={e.name} kind={src?.kind ?? "UNKNOWN"} url={src?.url ?? ""} note={src?.note ?? ""} />
+            <SourceRow fipName={e.name} kind={src?.kind ?? "UNKNOWN"} url={src?.url ?? ""} note={src?.note ?? ""} changed={!!src?.changeDetectedAt} />
           </section>
         ))}
       </div>

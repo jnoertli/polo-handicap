@@ -133,6 +133,12 @@ model Source {
   url           String?
   note          String?
   lastCheckedAt DateTime?
+  /// automatische Prüfung (wöchentlicher Job): Prüfsumme des Inhalts, Zeitpunkt, Ergebnis
+  contentHash     String?
+  autoCheckedAt   DateTime?
+  autoStatus      String?
+  /// gesetzt, wenn sich der Inhalt seit der letzten Prüfung geändert hat; wird per Klick im Admin quittiert
+  changeDetectedAt DateTime?
   updatedAt     DateTime   @updatedAt
 }
 
