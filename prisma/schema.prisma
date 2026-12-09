@@ -20,18 +20,19 @@ enum HandicapCategory {
 
 /// Nationales Handicap-Komitee (genau ein Land pro Komitee).
 model Committee {
-  id            Int            @id @default(autoincrement())
-  country       String
+  pendingUpdates PendingUpdate[]
+  id             Int             @id @default(autoincrement())
+  country        String
   /// ISO-3166-Alpha-2 (z. B. AR), für die Flagge.
-  countryCode   String?        @db.VarChar(3)
+  countryCode    String?         @db.VarChar(3)
   /// Kürzel des Komitees, z. B. AAP.
-  abbreviation  String         @default("")
-  name          String
-  contactPerson String?
-  website       String?
+  abbreviation   String          @default("")
+  name           String
+  contactPerson  String?
+  website        String?
   /// Gespeicherte Spalten-Zuordnung für den Import dieses Komitees.
-  importMapping Json?
-  lists         HandicapList[]
+  importMapping  Json?
+  lists          HandicapList[]
 
   @@unique([country, name])
 }
@@ -127,21 +128,52 @@ enum SourceKind {
   NOT_PUBLISHED // keine Liste verfügbar
 }
 
+/// Wartebereich: eine eingereichte Liste, die erst nach Freigabe im Admin in die Datenbank kommt.
+enum PendingStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model PendingUpdate {
+  id           Int           @id @default(autoincrement())
+  committeeId  Int
+  committee    Committee     @relation(fields: [committeeId], references: [id])
+  validFrom    DateTime      @db.Date
+  sourceFile   String
+  /// Woher die Liste stammt (Link), falls bekannt
+  sourceUrl    String?
+  note         String?
+  /// Wer/was hat sie eingereicht (z. B. "api", "scout")
+  origin       String        @default("api")
+  /// Gelesene Zeilen (Row[]) und verwendete Spalten-Zuordnung (Mapping)
+  rows         Json
+  mapping      Json
+  skippedCount Int           @default(0)
+  status       PendingStatus @default(PENDING)
+  createdAt    DateTime      @default(now())
+  decidedAt    DateTime?
+  /// Ergebnis der Freigabe (importierte HandicapList) oder Ablehnungsgrund
+  result       String?
+
+  @@index([status])
+}
+
 model Source {
-  id            Int        @id @default(autoincrement())
+  id               Int        @id @default(autoincrement())
   /// Name des FIP-Mitglieds, wie im FIP-Verzeichnis (data/fip-members.json)
-  fipName       String     @unique
-  kind          SourceKind @default(UNKNOWN)
-  url           String?
-  note          String?
-  lastCheckedAt DateTime?
+  fipName          String     @unique
+  kind             SourceKind @default(UNKNOWN)
+  url              String?
+  note             String?
+  lastCheckedAt    DateTime?
   /// automatische Prüfung (wöchentlicher Job): Prüfsumme des Inhalts, Zeitpunkt, Ergebnis
-  contentHash     String?
-  autoCheckedAt   DateTime?
-  autoStatus      String?
+  contentHash      String?
+  autoCheckedAt    DateTime?
+  autoStatus       String?
   /// gesetzt, wenn sich der Inhalt seit der letzten Prüfung geändert hat; wird per Klick im Admin quittiert
   changeDetectedAt DateTime?
-  updatedAt     DateTime   @updatedAt
+  updatedAt        DateTime   @updatedAt
 }
 
 /// Registrierte Nutzer (kostenlos). Ohne Login sieht man keine Handicap-Werte.
