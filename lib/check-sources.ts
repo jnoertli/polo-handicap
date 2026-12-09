@@ -1,5 +1,8 @@
 import { createHash } from "node:crypto";
 import { prisma } from "@/lib/prisma";
+import { getDirectory } from "@/lib/fip";
+import { readTable } from "@/lib/import/table";
+import { submitPendingTable } from "@/lib/pending";
 
 const MAX_BYTES = 25 * 1024 * 1024;
 const TIMEOUT_MS = 20_000;
@@ -26,6 +29,41 @@ export function contentHash(body: Buffer, contentType: string): string {
 
 export type CheckResult = { fipName: string; status: "baseline" | "unchanged" | "changed" | "error"; detail?: string };
 
+const EXT: Record<string, string> = {
+  "text/csv": ".csv", "application/pdf": ".pdf",
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": ".xlsx",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document": ".docx",
+};
+
+/**
+ * Geänderte Datei unter festem Link: laden, mit der gespeicherten Spalten-Zuordnung des Komitees lesen und in den
+ * Wartebereich legen. Importiert nichts. Gibt eine kurze Meldung zurück (Fehler brechen die Prüfung nicht ab).
+ */
+export async function autoSubmit(fipName: string, url: URL, buf: Buffer, contentType: string): Promise<string> {
+  try {
+    let name = decodeURIComponent(url.pathname.split("/").filter(Boolean).pop() ?? "list");
+    if (!/\.(xlsx|csv|pdf|docx)$/i.test(name)) {
+      const ext = EXT[contentType.split(";")[0].trim().toLowerCase()];
+      if (!ext) return "changed, but the file type is not supported for automatic reading";
+      name += ext;
+    }
+    const code = getDirectory().entries.find((e) => e.name === fipName)?.countryCode;
+    if (!code) return "changed, but the country is unknown";
+    const committees = await prisma.committee.findMany({ where: { countryCode: code } });
+    const usable = committees.filter((c) => c.importMapping);
+    if (usable.length !== 1) return usable.length ? "changed, but several committees match; submit manually" : "changed, but no committee with a saved column mapping exists yet";
+    const table = await readTable(buf, name);
+    const validFrom = table.standDate ?? new Date().toISOString().slice(0, 10);
+    const r = await submitPendingTable({
+      committeeId: usable[0].id, validFrom, sourceFile: name, sourceUrl: url.toString(), origin: "auto-check", table,
+      note: table.standDate ? null : "Valid-from date is the download date; please confirm before approving.",
+    });
+    return `changed, new list waiting in Pending updates (${r.players} players)`;
+  } catch (e) {
+    return `changed, automatic reading failed: ${e instanceof Error ? e.message : "error"}`;
+  }
+}
+
 /** Prüft alle Quellen mit Link (Art „Web page“ oder „File“). Importiert nichts, markiert nur Änderungen. */
 export async function runSourceChecks(): Promise<CheckResult[]> {
   const sources = await prisma.source.findMany({ where: { kind: { in: ["WEB_PAGE", "FILE_URL"] }, url: { not: null } }, orderBy: { fipName: "asc" } });
@@ -44,8 +82,10 @@ export async function runSourceChecks(): Promise<CheckResult[]> {
         if (len > MAX_BYTES) throw new Error("File is larger than 25 MB.");
         const buf = Buffer.from(await res.arrayBuffer());
         if (buf.length > MAX_BYTES) throw new Error("File is larger than 25 MB.");
-        hash = contentHash(buf, res.headers.get("content-type") ?? "");
+        const ctype = res.headers.get("content-type") ?? "";
+        hash = contentHash(buf, ctype);
         result = { fipName: s.fipName, status: !s.contentHash ? "baseline" : hash === s.contentHash ? "unchanged" : "changed" };
+        if (result.status === "changed" && s.kind === "FILE_URL") result.detail = await autoSubmit(s.fipName, url, buf, ctype);
       } catch (e) {
         result = { fipName: s.fipName, status: "error", detail: e instanceof Error ? e.message : "Request failed." };
       }
@@ -54,7 +94,7 @@ export async function runSourceChecks(): Promise<CheckResult[]> {
       where: { id: s.id },
       data: {
         autoCheckedAt: now,
-        autoStatus: result.status === "error" ? `error: ${result.detail}`.slice(0, 200) : result.status,
+        autoStatus: result.status === "error" ? `error: ${result.detail}`.slice(0, 200) : result.detail ? `${result.status}: ${result.detail}`.slice(0, 200) : result.status,
         ...(hash ? { contentHash: hash } : {}),
         ...(result.status === "changed" ? { changeDetectedAt: now } : {}),
       },

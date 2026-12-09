@@ -1,6 +1,6 @@
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { readTable } from "@/lib/import/table";
+import { readTable, type Table } from "@/lib/import/table";
 import { buildRows, saveList, validateMapping, type Mapping, type Row } from "@/lib/import/engine";
 
 export type SubmitInput = {
@@ -13,25 +13,33 @@ export type SubmitInput = {
   origin?: string;
 };
 
-/** Liste in den Wartebereich legen (mit der gespeicherten Spalten-Zuordnung des Komitees). Schreibt nichts in die Spielerdaten. */
+/** Liste (CSV-Text) in den Wartebereich legen, mit der gespeicherten Spalten-Zuordnung des Komitees. */
 export async function submitPending(i: SubmitInput) {
+  const table = await readTable(Buffer.from(i.csv, "utf8"), "list.csv");
+  return submitPendingTable({ ...i, table });
+}
+
+/** Wie submitPending, aber mit schon gelesener Tabelle (z. B. automatisch geladene Datei). Schreibt nichts in die Spielerdaten. */
+export async function submitPendingTable(i: Omit<SubmitInput, "csv"> & { table: Table }) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(i.validFrom)) throw new Error("validFrom must be YYYY-MM-DD.");
   if (!i.sourceFile.trim()) throw new Error("sourceFile is required.");
   const committee = await prisma.committee.findUnique({ where: { id: i.committeeId } });
   if (!committee) throw new Error("Unknown committee.");
   const mapping = committee.importMapping as Mapping | null;
   if (!mapping) throw new Error("This committee has no saved column mapping yet. Import one list via /admin first.");
-  const table = await readTable(Buffer.from(i.csv, "utf8"), "list.csv");
-  const errs = validateMapping(mapping, table.headers);
+  const errs = validateMapping(mapping, i.table.headers);
   if (errs.length) throw new Error("Saved mapping does not fit this file: " + errs.join(" "));
-  const built = buildRows(table, mapping);
+  const built = buildRows(i.table, mapping);
   if (!built.rows.length) throw new Error("No importable rows.");
+  const sourceUrl = i.sourceUrl?.trim() || null;
+  // Eine neuere Fassung derselben Quelle ersetzt noch offene ältere
+  if (sourceUrl) await prisma.pendingUpdate.updateMany({ where: { committeeId: committee.id, sourceUrl, status: "PENDING" }, data: { status: "REJECTED", decidedAt: new Date(), result: "Superseded by a newer version of the same source." } });
   const row = await prisma.pendingUpdate.create({
     data: {
       committeeId: committee.id,
       validFrom: new Date(i.validFrom + "T00:00:00Z"),
       sourceFile: i.sourceFile.trim().slice(0, 200),
-      sourceUrl: i.sourceUrl?.trim() || null,
+      sourceUrl,
       note: i.note?.trim() || null,
       origin: (i.origin ?? "api").slice(0, 40),
       rows: built.rows as unknown as Prisma.InputJsonValue,
