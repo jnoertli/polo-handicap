@@ -111,6 +111,8 @@ export const ABBREVIATION: Record<string, string> = {
   ES: "RFEP",
   CH: "SPA",
   US: "USPA",
+  IT: "FISE",
+  ZA: "SAPA",
 };
 
 /** Ländername auf der FIP-Seite (Großbuchstaben) -> ISO-3166-Alpha-2. England steht für Großbritannien (GB). */
