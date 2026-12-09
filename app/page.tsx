@@ -1,6 +1,5 @@
 import Image from "next/image";
 import SearchBox from "@/components/SearchBox";
-import { Wordmark } from "@/components/Logo";
 import Link from "next/link";
 import Directory from "@/components/Directory";
 import { getStats } from "@/lib/queries";
@@ -20,12 +19,10 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ t
   return (
     <main className={`mx-auto flex min-h-screen ${associations ? "max-w-4xl" : "max-w-3xl"} flex-col items-center px-4 pb-10 pt-6 text-center sm:pt-8`}>
       <div className="w-full"><AccountNav /></div>
-      <Image src="/feathers.png" alt="" width={80} height={190} priority className="mt-6 h-28 w-auto sm:mt-10 sm:h-36" />
-      <h1 className="mt-8 text-5xl sm:text-6xl">
-        <Wordmark />
+      <h1 className="mt-6 sm:mt-8">
+        <Image src="/brand-lockup.png" alt="HandicAPP by Standing Rock" width={777} height={777} priority className="h-auto w-64 sm:w-80" />
       </h1>
-      <p className="mt-1 text-sm font-semibold uppercase tracking-widest text-slate-500">by Standing Rock</p>
-      <p className="mt-5 text-lg text-slate-600 sm:text-xl">Every official handicap of a polo player, worldwide.</p>
+      <p className="mt-4 text-lg text-slate-600 sm:text-xl">Every official handicap of a polo player, worldwide.</p>
 
       <nav className="mt-8 inline-flex rounded-full border border-slate-200 bg-white p-1 text-sm font-semibold" aria-label="Sections">
         <Link href="/" scroll={false} aria-current={!associations ? "page" : undefined}
