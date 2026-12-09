@@ -40,7 +40,7 @@ export default function AuthForm({ mode, next }: { mode: "login" | "register"; n
       {reg && (
         <label className="flex items-start gap-2 text-sm text-slate-600">
           <input type="checkbox" checked={accept} onChange={(e) => setAccept(e.target.checked)} className="mt-1" />
-          <span>I accept that my email address and profile are stored and that my profile can be seen by other registered members.</span>
+          <span>I accept that my email address and profile are stored and that my profile can be seen by other registered members. See the <Link href="/privacy" target="_blank" className="text-brand-dark underline">privacy notice</Link>.</span>
         </label>
       )}
       {error && <p role="alert" className="rounded-xl bg-red-50 px-4 py-2 text-sm text-red-800">{error}</p>}

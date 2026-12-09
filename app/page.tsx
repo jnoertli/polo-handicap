@@ -6,6 +6,7 @@ import { getDirectory } from "@/lib/fip";
 import { flag } from "@/lib/text";
 import StandingRockLogo from "@/components/StandingRockLogo";
 import { Wordmark } from "@/components/Logo";
+import Footer from "@/components/Footer";
 import AccountNav from "@/components/AccountNav";
 
 export const dynamic = "force-dynamic";
@@ -62,9 +63,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ t
         </>
       )}
 
-      <footer className="mt-auto pt-16 text-sm text-slate-500">
-        <p>Handicaps are shown exactly as published by each national committee.</p>
-      </footer>
+      <Footer />
     </main>
   );
 }
