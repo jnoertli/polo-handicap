@@ -10,6 +10,7 @@ export default async function AccountNav({ next = "/" }: { next?: string }) {
     <div className="flex items-center justify-end gap-3 text-sm font-semibold">
       {user ? (
         <>
+          <Link href="/members" className="text-slate-700 hover:text-brand-dark">Members</Link>
           <Link href="/me" className="text-slate-700 hover:text-brand-dark">My profile</Link>
           <LogoutButton />
         </>
