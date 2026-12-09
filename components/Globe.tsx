@@ -20,7 +20,8 @@ export type GlobeMarker = {
 };
 
 // Corporate Design Standing Rock: Schwarz, Weiß und Orange #ff5800.
-const OCEAN = "#13293f"; // leichter Blauton für das Meer
+const OCEAN = "#2a6cb0"; // Meer wie bei Apple/Google Maps: mittleres Blau, zum Rand heller
+const OCEAN_EDGE = "#6ab0e4";
 // Drei Orange-Stufen: Kontinente (dunkel), Federn (mittel), Länder mit Handicap (knallig).
 const LAND = "#4a1d06";
 const LAND_ACTIVE = "#ff5800";
@@ -112,8 +113,10 @@ export default function Globe({
       const g = ctx as CanvasRenderingContext2D;
       g.clearRect(0, 0, size, size);
 
-      g.beginPath(); path({ type: "Sphere" }); g.fillStyle = OCEAN; g.fill();
-      g.beginPath(); path(grat); g.strokeStyle = "rgba(160,200,255,0.10)"; g.lineWidth = 0.5; g.stroke();
+      const sea = g.createRadialGradient(size * 0.45, size * 0.42, radius * 0.15, size / 2, size / 2, radius);
+      sea.addColorStop(0, OCEAN); sea.addColorStop(0.7, OCEAN); sea.addColorStop(1, OCEAN_EDGE);
+      g.beginPath(); path({ type: "Sphere" }); g.fillStyle = sea; g.fill();
+      g.beginPath(); path(grat); g.strokeStyle = "rgba(255,255,255,0.14)"; g.lineWidth = 0.5; g.stroke();
 
       const active = world!.features.filter((f) => activeIds.has(String(f.id)));
       const draws = (fs: typeof active, fill: string) => {
@@ -134,7 +137,7 @@ export default function Globe({
 
       g.beginPath(); path({ type: "Sphere" }); g.strokeStyle = "rgba(255,88,0,0.7)"; g.lineWidth = 1.5; g.stroke();
       const shade = g.createRadialGradient(size * 0.38, size * 0.32, radius * 0.1, size / 2, size / 2, radius);
-      shade.addColorStop(0, "rgba(255,255,255,0.10)"); shade.addColorStop(1, "rgba(0,0,0,0.35)");
+      shade.addColorStop(0, "rgba(255,255,255,0.10)"); shade.addColorStop(1, "rgba(0,0,0,0.12)");
       g.beginPath(); path({ type: "Sphere" }); g.fillStyle = shade; g.fill();
 
       // Marker direkt im DOM positionieren (kein React-Rendering pro Bild).
