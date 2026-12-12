@@ -6,7 +6,7 @@ import type { Mapping } from "@/lib/import/engine";
  * Abruf-Parser für Webseiten mit öffentlicher Spielerliste. Sie liefern eine CSV mit genau den Spaltennamen, die beim
  * ersten Import über /admin als Spalten-Zuordnung gespeichert wurden (siehe CLAUDE.md). Nur lesen, nie schreiben.
  */
-export type Scraped = { csv: string; fileName: string; sourceUrl: string; players: number };
+export type Scraped = { csv: string; fileName: string; sourceUrl: string; players: number; /** Gültig ab (YYYY-MM-DD), wenn die Quelle es nennt */ validFrom?: string; note?: string };
 export type CommitteeDefaults = { country: string; countryCode: string; abbreviation: string; name: string; website: string };
 export type Scraper = { fipName: string; committee: CommitteeDefaults; mapping: Mapping; run: () => Promise<Scraped> };
 
@@ -83,5 +83,68 @@ const argentina: Scraper = {
   },
 };
 
-export const SCRAPERS: Scraper[] = [southAfrica, argentina];
+const MONTHS: Record<string, string> = { jan: "01", feb: "02", mar: "03", apr: "04", may: "05", jun: "06", jul: "07", aug: "08", sep: "09", oct: "10", nov: "11", dec: "12" };
+
+/** Australien (APF): PDF „Handicaps Alphabetical Order“ mit zwei Spaltenpaaren (aktuell / neu). Es wird das neue Paar gelesen; „Gültig ab“ = erster Tag des Monats aus der Kopfzeile (z. B. „Dec 2026“). */
+const australia: Scraper = {
+  fipName: "Australian Polo Federation",
+  committee: { country: "Australia", countryCode: "AU", abbreviation: "APF", name: "Australian Polo Federation", website: "https://www.australianpolo.com.au" },
+  mapping: { nameMode: "split", firstNameColumn: "First Name", lastNameColumn: "Surname", clubColumn: "Club", temporarySuffix: true, handicaps: [{ column: "New Handicap", category: "GENERAL" }, { column: "New Womens Handicap", category: "WOMEN" }] },
+  async run() {
+    const base = "https://www.australianpolo.com.au";
+    const page = await fetch(`${base}/Handicaps`, { headers: { "user-agent": UA }, signal: AbortSignal.timeout(30_000) });
+    if (!page.ok) throw new Error(`HTTP ${page.status}`);
+    const $ = cheerio.load(await page.text());
+    const href = $("a[href$='.pdf']").map((_, a) => $(a).attr("href") ?? "").get().find((h) => /Handicaps-Alphabetical/i.test(h));
+    if (!href) throw new Error("Link to the alphabetical handicap PDF not found; page layout may have changed.");
+    const url = new URL(href, base).toString();
+    const res = await fetch(url, { headers: { "user-agent": UA }, signal: AbortSignal.timeout(60_000) });
+    if (!res.ok) throw new Error(`PDF HTTP ${res.status}`);
+    const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
+    const doc = await pdfjs.getDocument({ data: new Uint8Array(await res.arrayBuffer()), useSystemFonts: true }).promise;
+    type Cell = { s: string; c: number; y: number };
+    let centers: number[] | null = null; // First Name, Surname, Club, State, cur, curW, new, newW
+    let newHeader = "";
+    const rows: string[][] = [];
+    for (let n = 1; n <= doc.numPages; n++) {
+      const content = await (await doc.getPage(n)).getTextContent();
+      const cells: Cell[] = (content.items as { str: string; transform: number[]; width: number }[])
+        .filter((i) => i.str.trim()).map((i) => ({ s: i.str.trim(), c: i.transform[4] + i.width / 2, y: i.transform[5] }));
+      if (n === 1) {
+        const find = (t: string) => cells.find((c) => c.s === t)?.c;
+        const hand = cells.filter((c) => c.s === "Handicap").sort((a, b) => a.c - b.c);
+        const fn = find("First Name"), sn = find("Surname"), cl = find("Club"), st = find("State");
+        if (fn === undefined || sn === undefined || cl === undefined || st === undefined || hand.length !== 4) throw new Error("PDF header not recognised; layout may have changed.");
+        centers = [fn, sn, cl, st, ...hand.map((h) => h.c)];
+        newHeader = cells.find((c) => Math.abs(c.c - hand[2].c) < 30 && /^[A-Za-z]{3,9} \d{4}$/.test(c.s))?.s ?? "";
+      }
+      if (!centers) throw new Error("header missing");
+      const lines: Cell[][] = [];
+      for (const c of [...cells].sort((a, b) => b.y - a.y)) {
+        const l = lines.find((x) => Math.abs(x[0].y - c.y) < 3);
+        if (l) l.push(c); else lines.push([c]);
+      }
+      for (const l of lines) {
+        const row = Array<string>(8).fill("");
+        for (const c of l) {
+          let k = 0;
+          centers.forEach((x, i) => { if (Math.abs(x - c.c) < Math.abs(centers![k] - c.c)) k = i; });
+          row[k] = row[k] ? `${row[k]} ${c.s}` : c.s;
+        }
+        if (!row[0] || !row[1] || row[0] === "First Name" || !/\d|NR|CF/i.test(row.slice(4).join(""))) continue;
+        rows.push([row[0], row[1], row[2], row[4], row[5], row[6], row[7]]);
+      }
+    }
+    const m = /^([A-Za-z]{3})[A-Za-z]* (\d{4})$/.exec(newHeader);
+    if (!m || !MONTHS[m[1].toLowerCase()]) throw new Error(`Could not read the month of the new handicap column ("${newHeader}").`);
+    if (rows.length < 300) throw new Error(`Only ${rows.length} rows found; PDF layout may have changed.`);
+    return {
+      csv: toCsv(["First Name", "Surname", "Club", "Current Handicap", "Current Womens Handicap", "New Handicap", "New Womens Handicap"], rows),
+      fileName: decodeURIComponent(url.split("/").pop() ?? "handicaps.pdf"), sourceUrl: url, players: rows.length,
+      validFrom: `${m[2]}-${MONTHS[m[1].toLowerCase()]}-01`, note: `Column "${newHeader}" of the source PDF (the column before it is the previous list).`,
+    };
+  },
+};
+
+export const SCRAPERS: Scraper[] = [southAfrica, argentina, australia];
 export const scraperFor = (fipName: string) => SCRAPERS.find((s) => s.fipName === fipName);

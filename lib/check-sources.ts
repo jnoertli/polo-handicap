@@ -72,8 +72,8 @@ async function runScraper(s: { id: number; fipName: string; dataHash: string | n
     if (latest && hash === s.dataHash) return { fipName: s.fipName, status: "unchanged", detail: `scraped ${r.players} players` };
 
     const table = await readTable(Buffer.from(r.csv, "utf8"), "list.csv");
-    const today = new Date().toISOString().slice(0, 10);
-    const sub = await submitPendingTable({ committeeId: c.id, validFrom: today, sourceFile: r.fileName, sourceUrl: r.sourceUrl, origin: "scraper", table, note: "Valid-from date is the download date." });
+    const validFrom = r.validFrom ?? new Date().toISOString().slice(0, 10);
+    const sub = await submitPendingTable({ committeeId: c.id, validFrom, sourceFile: r.fileName, sourceUrl: r.sourceUrl, origin: "scraper", table, note: r.note ?? (r.validFrom ? null : "Valid-from date is the download date.") });
     // Plausibilität: weniger als 80 % der bisherigen Spielerzahl → nicht automatisch, sondern zur Prüfung
     let ok = true, why = "";
     if (latest) {
