@@ -23,10 +23,10 @@ export type GlobeMarker = {
 const OCEAN = "#2a6cb0"; // Meer wie bei Apple/Google Maps: mittleres Blau, zum Rand heller
 const OCEAN_EDGE = "#6ab0e4";
 // Drei Orange-Stufen: Kontinente (dunkel), Federn (mittel), Länder mit Handicap (knallig).
-const LAND = "#4a1d06";
+const LAND = "#ecdfc6"; // helles Sand: der Globus soll nicht zu dunkel wirken
 const LAND_ACTIVE = "#ff5800";
 const FEATHER_ALPHA = 0.28;
-const BORDER = "#0d0d0d";
+const BORDER = "#b9a27a";
 
 export default function Globe({
   markers,
@@ -182,7 +182,7 @@ export default function Globe({
         el.style.visibility = show ? "visible" : "hidden";
       }
       // Verbindungslinie vom Land zur Blase.
-      g.lineWidth = 1.5; g.strokeStyle = "rgba(255,255,255,0.85)"; g.fillStyle = "#fff";
+      g.lineWidth = 1.5; g.strokeStyle = "#0f2a47"; g.fillStyle = "#0f2a47";
       for (const l of links) {
         const ex = Math.max(l.r.x, Math.min(l.pt[0], l.r.x + l.r.w)), ey = Math.max(l.r.y, Math.min(l.pt[1], l.r.y + l.r.h));
         g.beginPath(); g.moveTo(l.pt[0], l.pt[1]); g.lineTo(ex, ey); g.stroke();
