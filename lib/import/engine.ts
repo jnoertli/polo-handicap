@@ -3,7 +3,7 @@ import { nameKeyParts, nameRelation, normalize, surnameAnchor } from "../text";
 import { cleanNationality, nationalitiesAgree, parseBirthYear, parseBool, parseDate, parseHandicap } from "./values";
 import type { Table } from "./table";
 
-export const CATEGORIES: HandicapCategory[] = ["GENERAL", "MIXED", "MEN", "WOMEN", "ARENA", "AMATEUR", "YOUTH"];
+export const CATEGORIES: HandicapCategory[] = ["GENERAL", "MIXED", "MEN", "WOMEN", "ARENA", "MEN_ARENA", "WOMEN_ARENA", "AMATEUR", "YOUTH"];
 
 /** Spaltenzuordnung. Spalten werden über ihre Überschrift angesprochen, damit sie bei der nächsten Liste wieder passt. */
 export type Mapping = {
@@ -41,14 +41,18 @@ export function guessMapping(headers: string[]): Mapping {
   const first = find(/^(first ?name|given ?name|nome|nombre|vorname)$/i);
   const full = find(/^(name|player|nombre completo|spieler|jugador)$/i);
   const handicaps: Mapping["handicaps"] = [];
-  const add = (re: RegExp, category: HandicapCategory) => {
-    const c = headers.find((h) => re.test(h) && !handicaps.some((x) => x.column === h));
+  const add = (re: RegExp, category: HandicapCategory, not?: RegExp) => {
+    const c = headers.find((h) => re.test(h) && !(not && not.test(h)) && !handicaps.some((x) => x.column === h));
     if (c) handicaps.push({ column: c, category });
   };
-  add(/(general|handicap|hcp|hdcp|h'?cap)$/i, "GENERAL");
+  const W = "women|woman|ladies|femen|femm|damen|female", M = "\\bmens?\\b|\\bman\\b|herren|masc|\\bmale\\b";
+  // Arena zuerst und getrennt nach Herren/Damen (z. B. USPA: Outdoor und Arena je für Herren und Damen)
+  add(new RegExp(`(${W}).*arena|arena.*(${W})`, "i"), "WOMEN_ARENA");
+  add(new RegExp(`(${M}).*arena|arena.*(${M})`, "i"), "MEN_ARENA");
+  add(new RegExp(`(${W})`, "i"), "WOMEN", /arena/i);
+  add(new RegExp(`(${M})|men$`, "i"), "MEN", /arena|women|woman/i);
+  add(/(general|handicap|hcp|hdcp|h'?cap)$/i, "GENERAL", new RegExp(`arena|${W}|${M}`, "i"));
   add(/(misto|mixed|mixto)/i, "MIXED");
-  add(/(femm|femen|women|damen|ladies)/i, "WOMEN");
-  add(/(men$|herren|masc)/i, "MEN");
   add(/arena/i, "ARENA");
   add(/amateur/i, "AMATEUR");
   add(/(juvenil|youth|junior)/i, "YOUTH");

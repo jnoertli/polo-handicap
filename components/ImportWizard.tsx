@@ -3,8 +3,8 @@
 import { useState } from "react";
 import { CATEGORY_LABEL, displayName, formatHandicap } from "@/lib/text";
 
-type Cat = "GENERAL" | "MIXED" | "MEN" | "WOMEN" | "ARENA" | "AMATEUR" | "YOUTH";
-const CATS: Cat[] = ["GENERAL", "MIXED", "MEN", "WOMEN", "ARENA", "AMATEUR", "YOUTH"];
+type Cat = "GENERAL" | "MIXED" | "MEN" | "WOMEN" | "ARENA" | "MEN_ARENA" | "WOMEN_ARENA" | "AMATEUR" | "YOUTH";
+const CATS: Cat[] = ["GENERAL", "MIXED", "MEN", "WOMEN", "ARENA", "MEN_ARENA", "WOMEN_ARENA", "AMATEUR", "YOUTH"];
 type Mapping = {
   nameMode: "full" | "split"; nameColumn?: string; lastNameColumn?: string; firstNameColumn?: string;
   handicaps: { column: string; category: Cat }[];

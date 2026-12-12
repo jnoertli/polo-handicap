@@ -12,7 +12,9 @@ enum HandicapCategory {
   GENERAL // Spalte "General" (AAP): nicht als Herren interpretiert
   MEN
   WOMEN
-  ARENA
+  ARENA // Arena ohne Unterscheidung Herren/Damen (z. B. HPA, FFP)
+  MEN_ARENA // Herren Arena (z. B. USPA)
+  WOMEN_ARENA // Damen Arena (z. B. USPA)
   AMATEUR // z. B. "Amateur" (AAP)
   YOUTH // z. B. "Juvenil" (AAP)
   UNSPECIFIED // Liste unterscheidet keine Kategorie
