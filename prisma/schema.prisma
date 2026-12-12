@@ -175,6 +175,8 @@ model Source {
   changeDetectedAt DateTime?
   /// Prüfsumme der von einem Abruf-Parser (lib/scrapers.ts) erzeugten Liste
   dataHash        String?
+  /// true = vom Abruf-Parser gelieferte Listen werden ohne Freigabe importiert (mit Plausibilitätsprüfung)
+  autoImport      Boolean    @default(false)
   updatedAt        DateTime   @updatedAt
 }
 

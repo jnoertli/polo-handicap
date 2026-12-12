@@ -1,12 +1,14 @@
 import { createHash } from "node:crypto";
 import * as cheerio from "cheerio";
+import type { Mapping } from "@/lib/import/engine";
 
 /**
  * Abruf-Parser für Webseiten mit öffentlicher Spielerliste. Sie liefern eine CSV mit genau den Spaltennamen, die beim
  * ersten Import über /admin als Spalten-Zuordnung gespeichert wurden (siehe CLAUDE.md). Nur lesen, nie schreiben.
  */
 export type Scraped = { csv: string; fileName: string; sourceUrl: string; players: number };
-export type Scraper = { fipName: string; run: () => Promise<Scraped> };
+export type CommitteeDefaults = { country: string; countryCode: string; abbreviation: string; name: string; website: string };
+export type Scraper = { fipName: string; committee: CommitteeDefaults; mapping: Mapping; run: () => Promise<Scraped> };
 
 const UA = "HandicAPP-scraper (public handicap list, weekly check)";
 const q = (s: string | number | null | undefined) => {
@@ -20,6 +22,8 @@ export const sha = (s: string) => createHash("sha256").update(s).digest("hex");
 /** Südafrika: ganze Liste in einer Seite (Player, Club, Mixed, Ladies). */
 const southAfrica: Scraper = {
   fipName: "South African Polo Association",
+  committee: { country: "South Africa", countryCode: "ZA", abbreviation: "SAPA", name: "South African Polo Association", website: "https://www.sapolo.co.za" },
+  mapping: { nameMode: "full", nameColumn: "Player", clubColumn: "Club", temporarySuffix: true, handicaps: [{ column: "Mixed", category: "MIXED" }, { column: "Ladies", category: "WOMEN" }] },
   async run() {
     const url = "https://www.sapolo.co.za/handicaps/";
     const res = await fetch(url, { headers: { "user-agent": UA }, signal: AbortSignal.timeout(30_000) });
@@ -39,6 +43,11 @@ const southAfrica: Scraper = {
 /** Argentinien (AAP): Liste kommt seitenweise per POST /jugadores/filtrar (CSRF-Token + Sitzungs-Cookie). */
 const argentina: Scraper = {
   fipName: "Asociacion Argentina de Polo",
+  committee: { country: "Argentina", countryCode: "AR", abbreviation: "AAP", name: "Asociación Argentina de Polo", website: "https://www.aapolo.com" },
+  mapping: {
+    nameMode: "full", nameColumn: "Name", clubColumn: "Club", nationalityColumn: "Nationality", birthColumn: "Birth year", validUntilColumn: "Valid until", enabledColumn: "Eligible",
+    handicaps: [{ column: "HCP General", category: "GENERAL" }, { column: "HCP Femenino", category: "WOMEN" }, { column: "HCP Amateur", category: "AMATEUR" }, { column: "HCP Juvenil", category: "YOUTH" }],
+  },
   async run() {
     const base = "https://www.aapolo.com";
     const first = await fetch(`${base}/jugadores`, { headers: { "user-agent": UA }, signal: AbortSignal.timeout(30_000) });

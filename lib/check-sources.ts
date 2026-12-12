@@ -2,7 +2,8 @@ import { createHash } from "node:crypto";
 import { prisma } from "@/lib/prisma";
 import { getDirectory } from "@/lib/fip";
 import { readTable } from "@/lib/import/table";
-import { submitPendingTable } from "@/lib/pending";
+import type { Prisma } from "@prisma/client";
+import { approvePending, submitPendingTable } from "@/lib/pending";
 import { scraperFor, sha } from "@/lib/scrapers";
 
 const MAX_BYTES = 25 * 1024 * 1024;
@@ -54,19 +55,38 @@ async function submitTable(fipName: string, name: string, sourceUrl: string, tab
   return `changed, new list waiting in Pending updates (${r.players} players)`;
 }
 
-/** Quellen mit Abruf-Parser: Liste abrufen, Prüfsumme vergleichen, bei Änderung in den Wartebereich. Erster Lauf speichert nur den Ausgangsstand. */
-async function runScraper(s: { id: number; fipName: string; dataHash: string | null }): Promise<CheckResult | null> {
+/** Quellen mit Abruf-Parser: Liste abrufen und bei Änderung (oder wenn es noch keine Liste gibt) einreichen; bei autoImport ohne Freigabe importieren, aber nur nach Plausibilitätsprüfung. */
+async function runScraper(s: { id: number; fipName: string; dataHash: string | null; autoImport: boolean }): Promise<CheckResult | null> {
   const sc = scraperFor(s.fipName);
   if (!sc) return null;
   try {
     const r = await sc.run();
     const hash = sha(r.csv);
-    if (!s.dataHash) { await prisma.source.update({ where: { id: s.id }, data: { dataHash: hash } }); return { fipName: s.fipName, status: "baseline", detail: `scraped ${r.players} players` }; }
-    if (hash === s.dataHash) return { fipName: s.fipName, status: "unchanged", detail: `scraped ${r.players} players` };
+    // Komitee des Landes finden oder anlegen (mit der Standard-Zuordnung des Parsers)
+    let committees = await prisma.committee.findMany({ where: { countryCode: sc.committee.countryCode } });
+    let c = committees.find((x) => x.importMapping) ?? (committees.length === 1 ? committees[0] : undefined);
+    if (!c && committees.length > 1) return { fipName: s.fipName, status: "error", detail: "several committees for this country, none with a saved mapping" };
+    if (!c) c = await prisma.committee.create({ data: { ...sc.committee, importMapping: sc.mapping as unknown as Prisma.InputJsonValue } });
+    else if (!c.importMapping) c = await prisma.committee.update({ where: { id: c.id }, data: { importMapping: sc.mapping as unknown as Prisma.InputJsonValue } });
+    const latest = await prisma.handicapList.findFirst({ where: { committeeId: c.id }, orderBy: { validFrom: "desc" } });
+    if (latest && hash === s.dataHash) return { fipName: s.fipName, status: "unchanged", detail: `scraped ${r.players} players` };
+
     const table = await readTable(Buffer.from(r.csv, "utf8"), "list.csv");
-    const detail = await submitTable(s.fipName, r.fileName, r.sourceUrl, table, "scraper");
-    await prisma.source.update({ where: { id: s.id }, data: { dataHash: hash, changeDetectedAt: new Date() } });
-    return { fipName: s.fipName, status: "changed", detail };
+    const today = new Date().toISOString().slice(0, 10);
+    const sub = await submitPendingTable({ committeeId: c.id, validFrom: today, sourceFile: r.fileName, sourceUrl: r.sourceUrl, origin: "scraper", table, note: "Valid-from date is the download date." });
+    // Plausibilität: weniger als 80 % der bisherigen Spielerzahl → nicht automatisch, sondern zur Prüfung
+    let ok = true, why = "";
+    if (latest) {
+      const [{ n }] = await prisma.$queryRaw<{ n: number }[]>`SELECT COUNT(DISTINCT "playerId")::int AS n FROM "Handicap" WHERE "listId" = ${latest.id}`;
+      if (sub.players < n * 0.8) { ok = false; why = ` (only ${sub.players} of ${n} previous players, needs manual review)`; }
+    }
+    let detail: string;
+    if (s.autoImport && ok) {
+      try { detail = `imported automatically. ${await approvePending(sub.id)}`; }
+      catch (e) { detail = `waiting in Pending updates (${e instanceof Error ? e.message : "import failed"})`; }
+    } else detail = `new list waiting in Pending updates (${sub.players} players)${why}`;
+    await prisma.source.update({ where: { id: s.id }, data: { dataHash: hash, changeDetectedAt: latest ? new Date() : null } });
+    return { fipName: s.fipName, status: latest ? "changed" : "baseline", detail };
   } catch (e) {
     return { fipName: s.fipName, status: "error", detail: `scraper: ${e instanceof Error ? e.message : "failed"}` };
   }
