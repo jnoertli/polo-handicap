@@ -173,6 +173,8 @@ model Source {
   autoStatus       String?
   /// gesetzt, wenn sich der Inhalt seit der letzten Prüfung geändert hat; wird per Klick im Admin quittiert
   changeDetectedAt DateTime?
+  /// Prüfsumme der von einem Abruf-Parser (lib/scrapers.ts) erzeugten Liste
+  dataHash        String?
   updatedAt        DateTime   @updatedAt
 }
 

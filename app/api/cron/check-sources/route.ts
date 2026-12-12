@@ -3,7 +3,7 @@ import { runSourceChecks } from "@/lib/check-sources";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
-export const maxDuration = 300;
+export const maxDuration = 900;
 
 /** Wöchentlicher Aufruf (Railway Cron): POST mit Header „Authorization: Bearer <CRON_SECRET>“. */
 export async function POST(req: Request) {

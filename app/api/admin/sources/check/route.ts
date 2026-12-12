@@ -3,7 +3,7 @@ import { runSourceChecks } from "@/lib/check-sources";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
-export const maxDuration = 300;
+export const maxDuration = 900;
 
 /** Alle Quellen sofort prüfen (Knopf im Admin). */
 export async function POST() {
