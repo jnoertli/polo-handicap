@@ -34,6 +34,11 @@ export function formatHandicap(v: number): string {
   return v > 0 ? `+${s}` : s.replace("-", "−");
 }
 
+/** Wert oder Statuscode (z. B. NR) für die Anzeige. */
+export function formatHcp(value: number | null, status?: string | null): string {
+  return status ? status : value === null ? "" : formatHandicap(value);
+}
+
 /** ISO-Alpha-2 -> Flaggen-Emoji. */
 export function flag(code?: string | null): string {
   if (!code || code.length !== 2) return "";

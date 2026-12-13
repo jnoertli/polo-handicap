@@ -85,7 +85,10 @@ model Handicap {
   player     Player           @relation(fields: [playerId], references: [id])
   listId     Int
   list       HandicapList     @relation(fields: [listId], references: [id], onDelete: Cascade)
-  value      Float
+  /// Handicap-Wert; leer, wenn die Liste stattdessen einen Statuscode nennt (siehe status).
+  value      Float?
+  /// Statuscode laut Liste statt eines Werts (z. B. USPA: NR, NC, SNP). Bedeutung legt der Verband fest; wird unverändert gespeichert.
+  status     String?
   category   HandicapCategory @default(UNSPECIFIED)
   /// Handicap gültig bis (laut Liste), falls angegeben.
   validUntil DateTime?        @db.Date

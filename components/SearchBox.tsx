@@ -98,7 +98,7 @@ export default function SearchBox() {
                       <span key={k} className="rounded-full border border-slate-200 px-2.5 py-0.5 text-sm text-slate-700">
                         {flag(x.countryCode)} {x.committee}
                         {CATEGORY_LABEL[x.category] ? ` ${CATEGORY_LABEL[x.category]}` : ""}{" "}
-                        <b className="text-brand-dark">{x.value === null ? "🔒" : formatHandicap(x.value)}</b>
+                        <b className="text-brand-dark">{x.status ? x.status : x.value === null ? "🔒" : formatHandicap(x.value)}</b>
                       </span>
                     ))}
                   </span>

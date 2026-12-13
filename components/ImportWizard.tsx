@@ -9,6 +9,7 @@ type Mapping = {
   nameMode: "full" | "split"; nameColumn?: string; lastNameColumn?: string; firstNameColumn?: string;
   handicaps: { column: string; category: Cat }[];
   temporarySuffix?: boolean;
+  statusCodes?: string[];
   clubColumn?: string; nationalityColumn?: string; birthColumn?: string; validUntilColumn?: string; enabledColumn?: string;
 };
 type Committee = { id: number; country: string; countryCode: string; abbreviation: string; name: string; mapping: Mapping | null };
@@ -17,7 +18,7 @@ type W = { line: number; name: string; text: string };
 type Preview = {
   players: number; handicaps: number; skipped: W[]; notes: W[];
   plan: { line: number; name: string; status: "linked" | "new" | "review"; detail: string }[];
-  rows: { line: number; name: string; nationality: string | null; birthYear: number | null; club: string | null; handicaps: { category: string; value: number; temporary?: boolean }[] }[];
+  rows: { line: number; name: string; nationality: string | null; birthYear: number | null; club: string | null; handicaps: { category: string; value: number | null; status?: string; temporary?: boolean }[] }[];
 };
 export type FipOption = { label: string; country: string; countryCode: string; abbreviation: string; name: string; website: string };
 
@@ -184,6 +185,12 @@ export default function ImportWizard({ fip, onUnauthorized }: { fip: FipOption[]
                 </div>
               ))}
               <label className="mt-2 flex items-start gap-2 text-sm"><input type="checkbox" className="mt-1" checked={!!mapping.temporarySuffix} onChange={(e) => setM({ temporarySuffix: e.target.checked })} /> <span>Values ending with “T” (e.g. “-1T”) are temporary handicaps – store them, marked as temporary</span></label>
+              <label className="mt-2 block text-sm">
+                <span className="text-slate-700">Status codes to keep instead of a value (optional, comma separated, e.g. NR, NC, SNP)</span>
+                <input className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2 py-1 text-sm" placeholder="NR, NC, SNP" value={(mapping.statusCodes ?? []).join(", ")}
+                  onChange={(e) => setM({ statusCodes: e.target.value.split(/[ ,;]+/).map((c) => c.trim().toUpperCase()).filter(Boolean).slice(0, 10) })} />
+                <span className="text-xs text-slate-500">Stored exactly as written in the list. The meaning is defined by the association; no number is assumed.</span>
+              </label>
               <button className={btn2} onClick={() => { const c = CATS.find((x) => !usedCats.has(x)); if (c) setM({ handicaps: [...mapping.handicaps, { column: parsed.headers[0], category: c }] }); }} disabled={usedCats.size >= CATS.length}>+ Add handicap column</button>
             </div>
 
@@ -238,7 +245,7 @@ export default function ImportWizard({ fip, onUnauthorized }: { fip: FipOption[]
                     <td className="px-3 py-2">{displayName(r.name)}{r.birthYear ? ` (${r.birthYear})` : ""}</td>
                     <td className="px-3 py-2">{r.nationality ?? "–"}</td>
                     <td className="px-3 py-2">{r.club ?? "–"}</td>
-                    <td className="px-3 py-2">{r.handicaps.map((h) => `${formatHandicap(h.value)}${h.temporary ? " (temporary)" : ""}${CATEGORY_LABEL[h.category as Cat] ? " " + CATEGORY_LABEL[h.category as Cat] : ""}`).join(" · ")}</td>
+                    <td className="px-3 py-2">{r.handicaps.map((h) => `${h.status ?? (h.value === null ? "" : formatHandicap(h.value))}${h.temporary ? " (temporary)" : ""}${CATEGORY_LABEL[h.category as Cat] ? " " + CATEGORY_LABEL[h.category as Cat] : ""}`).join(" · ")}</td>
                     <td className={`px-3 py-2 ${preview.plan[i].status === "review" ? "font-medium text-amber-800" : "text-slate-500"}`}>{preview.plan[i].detail}</td>
                   </tr>
                 ))}

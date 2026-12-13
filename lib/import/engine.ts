@@ -19,6 +19,8 @@ export type Mapping = {
   enabledColumn?: string;
   /** Werte mit Zusatz „T“ (z. B. „-1T“) gelten als vorläufig und werden als solche gespeichert. */
   temporarySuffix?: boolean;
+  /// Statuscodes, die statt eines Werts gespeichert werden (z. B. ["NR","NC","SNP"]); die Bedeutung legt der Verband fest.
+  statusCodes?: string[];
 };
 
 export function validateMapping(m: Mapping, headers: string[]): string[] {
@@ -96,7 +98,7 @@ export type Row = {
   club: string | null;
   validUntil: string | null;
   enabled: boolean | null;
-  handicaps: { category: HandicapCategory; value: number; temporary?: boolean }[];
+  handicaps: { category: HandicapCategory; value: number | null; status?: string; temporary?: boolean }[];
 };
 
 export type Warning = { line: number; name: string; text: string };
@@ -139,8 +141,9 @@ export function buildRows(t: Table, m: Mapping): Built {
     const handicaps: Row["handicaps"] = [];
     const unreadable: string[] = [];
     for (const h of m.handicaps) {
-      const p = parseHandicap(get(r, h.column), m.temporarySuffix);
-      if (p.kind === "value") handicaps.push({ category: h.category, value: p.value, ...(p.temporary ? { temporary: true } : {}) });
+      const p = parseHandicap(get(r, h.column), m.temporarySuffix, m.statusCodes);
+      if (p.kind === "status") handicaps.push({ category: h.category, value: null, status: p.status });
+      else if (p.kind === "value") handicaps.push({ category: h.category, value: p.value, ...(p.temporary ? { temporary: true } : {}) });
       else if (p.kind === "unknown") unreadable.push(`${h.column}: "${p.raw}"`);
       else if (p.kind === "invalid") unreadable.push(`${h.column}: "${p.raw}" is not a valid handicap`);
     }
@@ -173,7 +176,7 @@ export function buildRows(t: Table, m: Mapping): Built {
         const x = (a ?? "").toLowerCase(), y = (b ?? "").toLowerCase();
         return !x || !y || x === y || x.includes(y) || y.includes(x);
       };
-      const sameValues = prev.handicaps.length === handicaps.length && prev.handicaps.every((h) => handicaps.some((g) => g.category === h.category && g.value === h.value));
+      const sameValues = prev.handicaps.length === handicaps.length && prev.handicaps.every((h) => handicaps.some((g) => g.category === h.category && g.value === h.value && g.status === h.status));
       if (sameValues && same(prev.club, club)) {
         skipped.push({ line, name: full, text: `Listed twice with identical handicap (see line ${prev.line}). Second entry skipped.` });
         return;
@@ -333,7 +336,7 @@ export async function saveList(
         }
         for (const h of r.handicaps) {
           pending.push({
-            playerId, listId: list.id, value: h.value, category: h.category, temporary: !!h.temporary,
+            playerId, listId: list.id, value: h.value, status: h.status ?? null, category: h.category, temporary: !!h.temporary,
             validUntil: r.validUntil ? new Date(r.validUntil + "T00:00:00Z") : null,
             enabled: r.enabled, club: r.club,
           });

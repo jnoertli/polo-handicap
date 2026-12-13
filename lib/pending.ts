@@ -59,8 +59,8 @@ export type Diff = {
   unchanged: number;
 };
 
-const fmt = (hs: { category: string; value: number; temporary?: boolean }[]) =>
-  [...hs].sort((a, b) => a.category.localeCompare(b.category)).map((h) => `${h.category} ${h.value}${h.temporary ? " (temp.)" : ""}`).join(", ");
+const fmt = (hs: { category: string; value: number | null; status?: string; temporary?: boolean }[]) =>
+  [...hs].sort((a, b) => a.category.localeCompare(b.category)).map((h) => `${h.category} ${h.status ?? h.value}${h.temporary ? " (temp.)" : ""}`).join(", ");
 
 /** Vergleich mit der aktuell neuesten Liste des Komitees (Näherung über Namensschlüssel + Geburtsjahr). */
 export async function diffPending(committeeId: number, rows: Row[]): Promise<Diff> {
@@ -68,11 +68,11 @@ export async function diffPending(committeeId: number, rows: Row[]): Promise<Dif
   const diff: Diff = { currentValidFrom: latest ? latest.validFrom.toISOString().slice(0, 10) : null, total: rows.length, added: [], removed: [], changed: [], unchanged: 0 };
   if (!latest) { diff.added = rows.map((r) => ({ name: r.fullName, values: fmt(r.handicaps) })); return diff; }
   const hs = await prisma.handicap.findMany({ where: { listId: latest.id }, include: { player: { select: { fullName: true, nameKey: true, birthYear: true } } } });
-  const cur = new Map<string, { name: string; hs: { category: string; value: number; temporary?: boolean }[] }>();
+  const cur = new Map<string, { name: string; hs: { category: string; value: number | null; status?: string; temporary?: boolean }[] }>();
   for (const h of hs) {
     const k = `${h.player.nameKey}|${h.player.birthYear ?? ""}`;
     const e = cur.get(k) ?? { name: h.player.fullName, hs: [] };
-    e.hs.push({ category: h.category, value: Number(h.value), temporary: h.temporary });
+    e.hs.push({ category: h.category, value: h.value === null ? null : Number(h.value), status: h.status ?? undefined, temporary: h.temporary });
     cur.set(k, e);
   }
   const seen = new Set<string>();

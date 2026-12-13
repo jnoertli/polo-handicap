@@ -26,7 +26,7 @@ export type SearchHit = {
   id: number;
   name: string;
   nationality: string | null;
-  handicaps: { committee: string; countryCode: string | null; category: string; value: number | null }[];
+  handicaps: { committee: string; countryCode: string | null; category: string; value: number | null; status: string | null }[];
 };
 
 /** Alle Suchwörter müssen im Namen vorkommen (Reihenfolge egal, ohne Akzente und Groß-/Kleinschreibung). */
@@ -54,6 +54,7 @@ export async function searchPlayers(q: string, limit = 8, reveal = false): Promi
         countryCode: h.list.committee.countryCode,
         category: reveal ? h.category : "UNSPECIFIED",
         value: reveal ? h.value : null,
+        status: reveal ? h.status : null,
       })),
     );
     return { id: p.id, name: p.fullName, nationality: p.nationality, handicaps };
@@ -96,11 +97,11 @@ export async function getPlayerProfile(id: number) {
       club: hs.find((h) => h.club)?.club ?? null,
       validUntil: hs.find((h) => h.validUntil)?.validUntil ?? null,
       enabled: hs.find((h) => h.enabled !== null)?.enabled ?? null,
-      values: hs.map((h) => ({ category: h.category, value: h.value, temporary: h.temporary })),
+      values: hs.map((h) => ({ category: h.category, value: h.value, status: h.status, temporary: h.temporary })),
       upcoming: upcoming && {
         validFrom: upcoming[0].list.validFrom,
         note: upcoming[0].list.note,
-        values: upcoming.map((h) => ({ category: h.category, value: h.value, temporary: h.temporary })),
+        values: upcoming.map((h) => ({ category: h.category, value: h.value, status: h.status, temporary: h.temporary })),
       },
     };
   });

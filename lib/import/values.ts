@@ -2,6 +2,7 @@
 
 export type HcpParse =
   | { kind: "value"; value: number; temporary?: boolean }
+  | { kind: "status"; status: string } // Statuscode der Liste (z. B. NR), nur wenn die Zuordnung ihn ausdrücklich erlaubt
   | { kind: "empty" }
   | { kind: "unknown"; raw: string } // z. B. "?" oder "-": die Liste nennt bewusst keinen Wert
   | { kind: "invalid"; raw: string };
@@ -9,8 +10,9 @@ export type HcpParse =
 export const HCP_MIN = -10;
 export const HCP_MAX = 15;
 
-export function parseHandicap(raw: string | null | undefined, temporarySuffix = false): HcpParse {
+export function parseHandicap(raw: string | null | undefined, temporarySuffix = false, statusCodes: string[] = []): HcpParse {
   let s = (raw ?? "").trim();
+  if (statusCodes.length && statusCodes.includes(s.toUpperCase())) return { kind: "status", status: s.toUpperCase() };
   let temporary = false;
   // Manche Listen kennzeichnen vorläufige Werte mit Zusatz „T“ (z. B. „-1T“); nur wenn die Zuordnung das ausdrücklich erlaubt.
   if (temporarySuffix && /^[+\-−–]?\d+([.,]\d+)?\s*T$/i.test(s)) { s = s.replace(/\s*T$/i, ""); temporary = true; }

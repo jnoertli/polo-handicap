@@ -5,7 +5,7 @@ import DuplicateActions, { MergeAllButton, MergeNamesButton, MergeSafeButton, Sc
 import { adminEnabled, isAdmin } from "@/lib/admin-auth";
 import { prisma } from "@/lib/prisma";
 import { isConflict, isSafePair } from "@/lib/merge";
-import { CATEGORY_LABEL, displayName, formatHandicap } from "@/lib/text";
+import { CATEGORY_LABEL, displayName, formatHcp } from "@/lib/text";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Duplicates – HandicAPP", robots: { index: false, follow: false } };
@@ -54,7 +54,7 @@ export default async function DuplicatesPage() {
                   <ul className="mt-2 space-y-1 text-sm">
                     {p.handicaps.map((h) => (
                       <li key={h.id}>
-                        <b>{h.list.committee.abbreviation || h.list.committee.country}</b> {formatHandicap(h.value)}{CATEGORY_LABEL[h.category] ? ` ${CATEGORY_LABEL[h.category]}` : ""}
+                        <b>{h.list.committee.abbreviation || h.list.committee.country}</b> {formatHcp(h.value, h.status)}{CATEGORY_LABEL[h.category] ? ` ${CATEGORY_LABEL[h.category]}` : ""}
                         <span className="text-slate-500"> · {h.club ?? "no club"} · list {h.list.validFrom.toISOString().slice(0, 10)}</span>
                       </li>
                     ))}

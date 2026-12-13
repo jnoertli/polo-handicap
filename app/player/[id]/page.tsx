@@ -7,7 +7,7 @@ import PlayerGlobe, { type CountryDetail } from "@/components/PlayerGlobe";
 import AccountNav from "@/components/AccountNav";
 import { getPlayerProfile } from "@/lib/queries";
 import { getUser } from "@/lib/user-auth";
-import { CATEGORY_LABEL, displayName, flag, formatHandicap } from "@/lib/text";
+import { CATEGORY_LABEL, displayName, flag, formatHcp } from "@/lib/text";
 
 export const dynamic = "force-dynamic";
 
@@ -22,11 +22,11 @@ export default async function PlayerPage({ params }: { params: Promise<{ id: str
   if (!profile) notFound();
   const { player, cards } = profile;
   const authed = !!(await getUser());
-  const hv = (n: number) => (authed ? formatHandicap(n) : "🔒");
+  const hv = (n: number | null, status?: string | null) => (authed ? formatHcp(n, status) : "🔒");
 
   // Unterschiede transparent machen: gleiche Kategorie, verschiedene Werte in verschiedenen Ländern.
   const byCat = new Map<string, Set<number>>();
-  for (const c of cards) for (const v of c.values) byCat.set(v.category, (byCat.get(v.category) ?? new Set()).add(v.value));
+  for (const c of cards) for (const v of c.values) byCat.set(v.category, v.value === null ? (byCat.get(v.category) ?? new Set()) : (byCat.get(v.category) ?? new Set()).add(v.value));
   const differs = authed && cards.length > 1 && [...byCat.values()].some((s) => s.size > 1);
 
   const details: CountryDetail[] = cards.map((c) => ({
@@ -34,7 +34,7 @@ export default async function PlayerPage({ params }: { params: Promise<{ id: str
     title: `${flag(c.committee.countryCode)} ${c.committee.abbreviation || c.committee.country}`,
     committeeName: c.committee.name,
     website: c.committee.website ?? null,
-    values: c.values.map((v) => ({ label: [CATEGORY_LABEL[v.category], v.temporary ? "temporary" : ""].filter(Boolean).join(" · "), value: hv(v.value) })),
+    values: c.values.map((v) => ({ label: [CATEGORY_LABEL[v.category], v.temporary ? "temporary" : ""].filter(Boolean).join(" · "), value: hv(v.value, v.status) })),
     club: c.club,
     listDate: fmt(c.validFrom),
     listDateLabel: c.mainIsUpcoming ? "Valid from" : "List as of",
@@ -44,7 +44,7 @@ export default async function PlayerPage({ params }: { params: Promise<{ id: str
     enabled: c.enabled,
     upcoming: c.upcoming && {
       date: fmt(c.upcoming.validFrom),
-      text: c.upcoming.values.map((v) => `${hv(v.value)}${CATEGORY_LABEL[v.category] ? " " + CATEGORY_LABEL[v.category] : ""}`).join(" · "),
+      text: c.upcoming.values.map((v) => `${hv(v.value, v.status)}${CATEGORY_LABEL[v.category] ? " " + CATEGORY_LABEL[v.category] : ""}`).join(" · "),
       note: c.upcoming.note,
     },
     notInForce: c.mainIsUpcoming,
@@ -71,6 +71,11 @@ export default async function PlayerPage({ params }: { params: Promise<{ id: str
             <Link href={`/login?next=/player/${num}`} className="font-semibold underline">log in</Link> to see the handicaps.
           </p>
         )}
+        {authed && cards.some((c) => c.values.some((v) => v.status)) && (
+          <p className="mx-auto mt-4 max-w-md text-xs text-slate-500">
+            Codes such as NR, NC or SNP are status entries shown exactly as in the association’s list. Their meaning is defined by the association.
+          </p>
+        )}
         {differs && (
           <p className="mx-auto mt-4 max-w-md rounded-xl bg-amber-50 px-4 py-2 text-sm text-amber-900">
             This player has different handicaps in different countries.
@@ -87,7 +92,7 @@ export default async function PlayerPage({ params }: { params: Promise<{ id: str
               code: c.committee.countryCode as string,
               flag: flag(c.committee.countryCode),
               label: c.committee.abbreviation || c.committee.country,
-              value: authed ? c.values.map((v) => hv(v.value)).join(" / ") : "🔒",
+              value: authed ? c.values.map((v) => hv(v.value, v.status)).join(" / ") : "🔒",
             }))}
           details={details}
         />
@@ -104,7 +109,7 @@ export default async function PlayerPage({ params }: { params: Promise<{ id: str
               <div className="text-right">
                 {c.values.map((v) => (
                   <p key={v.category} className="leading-tight">
-                    <span className="text-4xl font-bold text-brand">{hv(v.value)}</span>
+                    <span className="text-4xl font-bold text-brand">{hv(v.value, v.status)}</span>
                     {(CATEGORY_LABEL[v.category] || v.temporary) && <span className="ml-2 text-sm text-slate-500">{[CATEGORY_LABEL[v.category], v.temporary ? "temporary" : ""].filter(Boolean).join(" · ")}</span>}
                   </p>
                 ))}
@@ -127,7 +132,7 @@ export default async function PlayerPage({ params }: { params: Promise<{ id: str
               <div className="mt-4 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
                 <p className="font-semibold">
                   From {fmt(c.upcoming.validFrom)}:{" "}
-                  {c.upcoming.values.map((v) => `${hv(v.value)}${CATEGORY_LABEL[v.category] ? " " + CATEGORY_LABEL[v.category] : ""}`).join(" · ")}
+                  {c.upcoming.values.map((v) => `${hv(v.value, v.status)}${CATEGORY_LABEL[v.category] ? " " + CATEGORY_LABEL[v.category] : ""}`).join(" · ")}
                 </p>
                 {c.upcoming.note && <p className="mt-0.5">{c.upcoming.note}</p>}
               </div>
