@@ -19,6 +19,8 @@ export type Mapping = {
   enabledColumn?: string;
   /** Werte mit Zusatz „T“ (z. B. „-1T“) gelten als vorläufig und werden als solche gespeichert. */
   temporarySuffix?: boolean;
+  /** Eine Namensspalte, aber „Nachname Vorname“ (z. B. Schweizer Liste). Der Nachname ist das erste Wort (plus Partikel wie Le, Van, Del). */
+  surnameFirst?: boolean;
   /// Statuscodes, die statt eines Werts gespeichert werden (z. B. ["NR","NC","SNP"]); die Bedeutung legt der Verband fest.
   statusCodes?: string[];
 };
@@ -124,6 +126,13 @@ export function buildRows(t: Table, m: Mapping): Built {
     } else {
       full = get(r, m.nameColumn).replace(/\s+/g, " ").trim();
       const parts = full.split(" ");
+      if (m.surnameFirst) {
+        // Nachname zuerst: erstes Wort (+ Partikel davor/danach), Rest = Vornamen inkl. Zusätze (Jr., sr …). Bei mehr als einem Vornamen nicht eindeutig, bleibt dann Näherung.
+        let ei = 1;
+        while (ei < parts.length - 1 && NAME_PARTICLES.has(parts[ei - 1].toLowerCase())) ei++;
+        last = parts.slice(0, ei).join(" ");
+        first = parts.slice(ei).join(" ");
+      } else {
       // Zusätze am Ende (Jr., Sr., III, MD, PhD …) gehören zum Nachnamen-Teil, der Nachname ist das Wort davor
       let end = parts.length;
       while (end > 1 && SPLIT_SUFFIXES.has(parts[end - 1].toLowerCase().replace(/[^a-z0-9]/g, ""))) end--;
@@ -131,6 +140,7 @@ export function buildRows(t: Table, m: Mapping): Built {
       while (si > 0 && NAME_PARTICLES.has(parts[si - 1].toLowerCase())) si--; // van der Burgt, de la Cruz …
       first = parts.slice(0, si).join(" ");
       last = parts.slice(si).join(" ");
+      }
     }
     if (!full || /Stand:\s*\d{2}\.\d{2}\.\d{4}/i.test(full)) return; // Leer- und Quellzeilen
     if (m.nameMode === "split" && (!last || !first)) {

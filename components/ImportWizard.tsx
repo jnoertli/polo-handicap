@@ -9,6 +9,7 @@ type Mapping = {
   nameMode: "full" | "split"; nameColumn?: string; lastNameColumn?: string; firstNameColumn?: string;
   handicaps: { column: string; category: Cat }[];
   temporarySuffix?: boolean;
+  surnameFirst?: boolean;
   statusCodes?: string[];
   clubColumn?: string; nationalityColumn?: string; birthColumn?: string; validUntilColumn?: string; enabledColumn?: string;
 };
@@ -157,7 +158,10 @@ export default function ImportWizard({ fip, onUnauthorized }: { fip: FipOption[]
             </div>
             <div className="mt-3 grid gap-3 sm:grid-cols-2">
               {mapping.nameMode === "full" ? (
-                <ColSelect label="Name" required value={mapping.nameColumn} headers={parsed.headers} onChange={(v) => setM({ nameColumn: v })} />
+                <div>
+                  <ColSelect label="Name" required value={mapping.nameColumn} headers={parsed.headers} onChange={(v) => setM({ nameColumn: v })} />
+                  <label className="mt-1 block text-sm text-slate-600"><input type="checkbox" checked={!!mapping.surnameFirst} onChange={(e) => setM({ surnameFirst: e.target.checked })} /> Surname comes first (“Müller Pierandrea”)</label>
+                </div>
               ) : (<>
                 <ColSelect label="Surname" required value={mapping.lastNameColumn} headers={parsed.headers} onChange={(v) => setM({ lastNameColumn: v })} />
                 <ColSelect label="Given name" required value={mapping.firstNameColumn} headers={parsed.headers} onChange={(v) => setM({ firstNameColumn: v })} />
