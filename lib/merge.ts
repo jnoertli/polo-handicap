@@ -1,6 +1,6 @@
 import type { PrismaClient } from "@prisma/client";
 import { nationalitiesAgree } from "./import/values";
-import { firstGiven, nameKeyParts, nameRelation, normalize, surnameAnchor } from "./text";
+import { firstGiven, nameKeyParts, nameRelation, nameTokens, normalize, surnameAnchor } from "./text";
 
 /** Entscheidung zu einem Dubletten-Verdacht. "same": B wird in A zusammengeführt. "distinct": zwei verschiedene Personen. */
 export async function resolveCandidate(prisma: PrismaClient, id: number, action: "same" | "distinct") {
@@ -109,7 +109,12 @@ export async function scanDuplicates(prisma: PrismaClient): Promise<{ created: n
   for (const p of players) {
     const a = surnameAnchor(p.lastName);
     if (!a) continue;
-    groups.set(a, [...(groups.get(a) ?? []), { id: p.id, key: p.nameKey, first: firstGiven(p.firstName) }]);
+    const m = { id: p.id, key: p.nameKey, first: firstGiven(p.firstName) };
+    groups.set(a, [...(groups.get(a) ?? []), m]);
+    // Vertauschte Reihenfolge (Liste „Nachname Vorname“ ohne Option „Surname comes first“ importiert):
+    // zusätzlich unter dem ersten Wort des Vornamens eintragen, damit das Paar trotzdem gefunden wird.
+    const swapped = nameTokens(p.firstName)[0];
+    if (swapped && swapped !== a) groups.set(swapped, [...(groups.get(swapped) ?? []), m]);
   }
   const existing = await prisma.duplicateCandidate.findMany({ select: { playerAId: true, playerBId: true } });
   const have = new Set(existing.map((c) => `${c.playerAId}:${c.playerBId}`));
@@ -121,8 +126,15 @@ export async function scanDuplicates(prisma: PrismaClient): Promise<{ created: n
     let any = false;
     for (let i = 0; i < members.length; i++) for (let j = i + 1; j < members.length; j++) {
       const rel = nameRelation(members[i].key, members[j].key);
-      if (!rel || have.has(`${members[i].id}:${members[j].id}`)) continue;
-      if (rel !== "equal" && members[i].first !== members[j].first) continue; // z. B. "Eva Mueller" vs "Dora Eva Muller": kein gleicher erster Vorname
+      const pair = `${members[i].id}:${members[j].id}`;
+      if (!rel || have.has(pair)) continue;
+      if (rel !== "equal" && members[i].first !== members[j].first) {
+        // z. B. "Eva Mueller" vs "Dora Eva Muller": kein gleicher erster Vorname. Ausnahme vertauschte Reihenfolge:
+        // der erste Vorname des längeren Namens kommt im kürzeren Namen vor ("Müller Pierandrea" / "Pierandrea Filippo Muller").
+        const [short, long] = members[i].key.split(" ").length <= members[j].key.split(" ").length ? [members[i], members[j]] : [members[j], members[i]];
+        if (!short.key.split(" ").includes(long.first)) continue;
+      }
+      have.add(pair);
       any = true;
       data.push({ playerAId: members[i].id, playerBId: members[j].id, reason: `Related names around surname "${anchor}" (${rel === "equal" ? "same name" : "middle name, spelling or suffix like H/N/Jnr differs"}). Found by scan.` });
     }
