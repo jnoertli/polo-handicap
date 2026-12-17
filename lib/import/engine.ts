@@ -306,8 +306,14 @@ export async function saveList(
       const known = await loadKnown(tx, committee.id);
       let created = 0, linked = 0, flagged = 0, handicaps = 0;
       const pending: Prisma.HandicapCreateManyInput[] = [];
+      const used = new Set<string>(); // `${playerId}|${category}`: ein Spieler hat pro Liste und Kategorie nur ein Handicap
       for (const r of args.rows) {
-        const d = decide(known, r);
+        let d = decide(known, r);
+        if (d.type === "link" && r.handicaps.some((h) => used.has(`${d.type === "link" ? d.playerId : 0}|${h.category}`))) {
+          // Zweite Zeile derselben Liste würde auf denselben Spieler zeigen (z. B. gleicher Name, ein Eintrag mit Geburtsdatum, einer ohne):
+          // nie stillschweigend überschreiben, sondern als neuer Spieler anlegen und zur Prüfung vormerken.
+          d = { type: "new", similar: [d.playerId] };
+        }
         let playerId: number;
         if (d.type === "link") {
           playerId = d.playerId;
@@ -345,6 +351,7 @@ export async function saveList(
           }
         }
         for (const h of r.handicaps) {
+          used.add(`${playerId}|${h.category}`);
           pending.push({
             playerId, listId: list.id, value: h.value, status: h.status ?? null, category: h.category, temporary: !!h.temporary,
             validUntil: r.validUntil ? new Date(r.validUntil + "T00:00:00Z") : null,
