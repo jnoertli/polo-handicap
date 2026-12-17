@@ -258,7 +258,8 @@ export default function ImportWizard({ fip, onUnauthorized }: { fip: FipOption[]
           </div>
 
           {preview.rows.length > 300 && <p className="mt-2 text-sm text-slate-500">Showing the first 300 of {preview.rows.length} rows. Warnings above cover all rows.</p>}
-          <button onClick={save} disabled={busy} className={`${btn} mt-5`}>Save {preview.players} players to the database</button>
+          <button onClick={save} disabled={busy} className={`${btn} mt-5`}>{busy ? "Saving…" : `Save ${preview.players} players to the database`}</button>
+          {msg && <p role="alert" className={`mt-4 whitespace-pre-line rounded-xl p-4 ${msg.kind === "error" ? "bg-red-50 text-red-800" : "bg-emerald-50 text-emerald-900"}`}>{msg.text}</p>}
         </section>
       )}
     </div>
