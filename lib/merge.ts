@@ -115,6 +115,9 @@ export async function scanDuplicates(prisma: PrismaClient): Promise<{ created: n
     // zusätzlich unter dem ersten Wort des Vornamens eintragen, damit das Paar trotzdem gefunden wird.
     const swapped = nameTokens(p.firstName)[0];
     if (swapped && swapped !== a) groups.set(swapped, [...(groups.get(swapped) ?? []), m]);
+    // Zwei Nachnamen (Spanien/Südamerika: „Adán Chocano“): auch unter dem ersten Nachnamen gruppieren
+    const firstSur = nameTokens(p.lastName)[0];
+    if (firstSur && firstSur !== a && firstSur !== swapped) groups.set(firstSur, [...(groups.get(firstSur) ?? []), m]);
   }
   const existing = await prisma.duplicateCandidate.findMany({ select: { playerAId: true, playerBId: true } });
   const have = new Set(existing.map((c) => `${c.playerAId}:${c.playerBId}`));
