@@ -9,13 +9,27 @@ type Props = {
   initial: { displayName: string; kind: "PLAYER" | "OTHER"; otherRole: string; role: "PROFESSIONAL" | "PATRON" | null; countries: string[]; team: string; bio: string; contact: string; phone: string; listed: boolean };
   countries: { code: string; name: string }[];
   profileId: number | null;
+  photoVersion: number | null;
 };
 
-export default function ProfileForm({ initial, countries, profileId }: Props) {
+/** Verkleinert ein Bild im Browser auf ein quadratisches JPEG (320 px, mittig zugeschnitten). */
+async function toJpeg(file: File): Promise<Blob> {
+  const bmp = await createImageBitmap(file);
+  const s = Math.min(bmp.width, bmp.height), size = Math.min(320, s);
+  const c = document.createElement("canvas");
+  c.width = c.height = size;
+  c.getContext("2d")!.drawImage(bmp, (bmp.width - s) / 2, (bmp.height - s) / 2, s, s, 0, 0, size, size);
+  return new Promise((ok, no) => c.toBlob((b) => (b ? ok(b) : no(new Error("fail"))), "image/jpeg", 0.85));
+}
+
+export default function ProfileForm({ initial, countries, profileId, photoVersion }: Props) {
   const [f, setF] = useState(initial);
   const [pick, setPick] = useState("");
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  // Profilbild: "keep" = unverändert, Blob = neues Bild (wird nach dem Speichern hochgeladen), "remove" = löschen
+  const [photo, setPhoto] = useState<Blob | "remove" | "keep">("keep");
+  const [preview, setPreview] = useState<string | null>(profileId && photoVersion !== null ? `/api/profile/photo/${profileId}?v=${photoVersion}` : null);
   const names = new Map(countries.map((c) => [c.code, c.name]));
   const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => setF((x) => ({ ...x, [k]: v }));
 
@@ -24,6 +38,11 @@ export default function ProfileForm({ initial, countries, profileId }: Props) {
     setBusy(true); setMsg(null);
     const res = await fetch("/api/profile", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(f) }).catch(() => null);
     const data = await res?.json().catch(() => ({}));
+    if (res?.ok && photo !== "keep") {
+      const pr = await fetch("/api/profile/photo", photo === "remove" ? { method: "DELETE" } : { method: "PUT", headers: { "content-type": "image/jpeg" }, body: photo }).catch(() => null);
+      if (!pr?.ok) { setBusy(false); const d = await pr?.json().catch(() => ({})); setMsg({ ok: false, text: `Profile saved, but the picture failed: ${d?.error ?? "please try again."}` }); setPhoto("keep"); return; }
+      setPhoto("keep");
+    }
     setBusy(false);
     if (res?.ok) { setMsg({ ok: true, text: "Saved." }); if (!profileId) window.location.href = `/u/${data.id}`; }
     else setMsg({ ok: false, text: data?.error ?? "Saving failed. Please try again." });
@@ -35,9 +54,39 @@ export default function ProfileForm({ initial, countries, profileId }: Props) {
     if (res.ok) window.location.href = "/";
   }
 
+  async function pickPhoto(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    try {
+      const blob = await toJpeg(file);
+      setPhoto(blob); setPreview(URL.createObjectURL(blob)); setMsg(null);
+    } catch { setMsg({ ok: false, text: "This picture could not be read. Please choose a JPG or PNG." }); }
+  }
+
   const input = "mt-1 w-full rounded-xl border border-slate-200 bg-white px-4 py-3 outline-none focus:border-brand focus:ring-2 focus:ring-brand/20";
   return (
     <form onSubmit={save} className="mx-auto mt-6 w-full max-w-lg space-y-5 text-left">
+      <div className="flex items-center gap-4">
+        {preview ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={preview} alt="Your profile picture" width={80} height={80} className="h-20 w-20 rounded-full border border-slate-200 object-cover" />
+        ) : (
+          <span aria-hidden className="flex h-20 w-20 items-center justify-center rounded-full border border-dashed border-slate-300 text-2xl text-slate-400">+</span>
+        )}
+        <div className="text-sm">
+          <p className="font-medium">Profile picture <span className="font-normal text-slate-500">(optional)</span></p>
+          <div className="mt-1 flex flex-wrap items-center gap-3">
+            <label className="cursor-pointer rounded-full border border-slate-200 bg-white px-4 py-1.5 font-medium text-slate-700 hover:border-brand">
+              {preview ? "Change picture" : "Upload picture"}
+              <input type="file" accept="image/jpeg,image/png,image/webp" onChange={pickPhoto} className="sr-only" />
+            </label>
+            {preview && <button type="button" onClick={() => { setPhoto("remove"); setPreview(null); }} className="text-slate-500 underline hover:text-red-700">Remove</button>}
+          </div>
+          <p className="mt-1 text-xs text-slate-500">Visible only to logged-in members. Saved when you press “Save profile”.</p>
+        </div>
+      </div>
+
       <label className="block text-sm font-medium">Name
         <input required maxLength={60} value={f.displayName} onChange={(e) => set("displayName", e.target.value)} className={input} />
       </label>

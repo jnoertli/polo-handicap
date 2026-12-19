@@ -227,7 +227,18 @@ model Profile {
   phone       String?
   /// im Mitgliederverzeichnis auffindbar
   listed      Boolean      @default(true)
+  /// null = kein Profilbild; sonst Zähler zur Cache-Aktualisierung (Bild in ProfilePhoto)
+  photoVersion Int?
+  photo       ProfilePhoto?
   updatedAt   DateTime     @updatedAt
 
   @@index([listed])
+}
+
+/// Profilbild (im Browser auf max. 320 px verkleinertes JPEG), nur für eingeloggte Nutzer abrufbar
+model ProfilePhoto {
+  profileId Int      @id
+  profile   Profile  @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  data      Bytes
+  updatedAt DateTime @updatedAt
 }

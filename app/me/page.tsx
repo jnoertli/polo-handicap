@@ -27,6 +27,7 @@ export default async function Me() {
       {p && <p className="mt-2 text-center text-sm"><Link href={`/u/${p.id}`} className="text-brand-dark underline">View my public profile</Link></p>}
       <ProfileForm
         profileId={p?.id ?? null}
+        photoVersion={p?.photoVersion ?? null}
         countries={countries}
         initial={{ displayName: p?.displayName ?? "", kind: p?.kind ?? "PLAYER", otherRole: p?.otherRole ?? "", role: p?.role ?? null, countries: p?.countries ?? [], team: p?.team ?? "", bio: p?.bio ?? "", contact: p?.contact ?? "", phone: p?.phone ?? "", listed: p?.listed ?? true }}
       />

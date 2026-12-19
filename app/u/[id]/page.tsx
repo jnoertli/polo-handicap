@@ -29,6 +29,10 @@ export default async function MemberPage({ params }: { params: Promise<{ id: str
         <AccountNav next={`/u/${num}`} />
       </div>
       <article className="mx-auto mt-10 max-w-lg rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+        {p.photoVersion !== null && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={`/api/profile/photo/${p.id}?v=${p.photoVersion}`} alt={`Photo of ${p.displayName}`} width={120} height={120} className="mb-4 h-28 w-28 rounded-full border border-slate-200 object-cover" />
+        )}
         <h1 className="text-3xl font-semibold">{p.displayName}</h1>
         <p className="mt-2 flex flex-wrap gap-2 text-sm font-semibold">
           <span className="rounded-full bg-slate-900 px-3 py-1 text-white">{p.kind === "PLAYER" ? "Player" : p.otherRole}</span>

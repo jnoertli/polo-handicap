@@ -81,6 +81,10 @@ export default async function Members({ searchParams }: { searchParams: Promise<
         {members.map((p) => (
           <li key={p.id}>
             <Link href={`/u/${p.id}`} className="block h-full rounded-2xl border border-slate-200 bg-white p-4 shadow-sm hover:border-brand">
+              {p.photoVersion !== null && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={`/api/profile/photo/${p.id}?v=${p.photoVersion}`} alt="" width={48} height={48} loading="lazy" className="float-right ml-3 h-12 w-12 rounded-full border border-slate-200 object-cover" />
+              )}
               <p className="text-lg font-bold leading-snug">{p.displayName}{p.userId === user.id && <span className="ml-2 text-xs font-semibold text-slate-500">(you)</span>}</p>
               <p className="mt-1 flex flex-wrap gap-1.5 text-xs font-semibold">
                 <span className="rounded-full bg-slate-900 px-2.5 py-0.5 text-white">{p.kind === "PLAYER" ? "Player" : p.otherRole}</span>
