@@ -194,6 +194,19 @@ model User {
   passwordHash String
   createdAt    DateTime @default(now())
   profile      Profile?
+  resets       PasswordReset[]
+}
+
+/// Einmal-Link zum Zurücksetzen des Passworts; gespeichert wird nur der SHA-256 des Tokens, gültig 60 Minuten
+model PasswordReset {
+  id        Int       @id @default(autoincrement())
+  userId    Int
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique
+  expiresAt DateTime
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
 }
 
 /// Spielt die Person selbst Polo oder ist sie in anderer Rolle dabei?

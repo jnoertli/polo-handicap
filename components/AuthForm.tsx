@@ -37,6 +37,7 @@ export default function AuthForm({ mode, next }: { mode: "login" | "register"; n
         <input type="password" required minLength={reg ? 10 : undefined} autoComplete={reg ? "new-password" : "current-password"} value={password} onChange={(e) => setPassword(e.target.value)} className={input} />
         {reg && <span className="mt-1 block text-xs font-normal text-slate-500">At least 10 characters.</span>}
       </label>
+      {!reg && <p className="-mt-2 text-right text-sm"><Link href="/forgot-password" className="text-brand-dark underline">Forgot your password?</Link></p>}
       {reg && (
         <label className="flex items-start gap-2 text-sm text-slate-600">
           <input type="checkbox" checked={accept} onChange={(e) => setAccept(e.target.checked)} className="mt-1" />
