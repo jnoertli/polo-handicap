@@ -53,3 +53,18 @@ export function UndoMergeButton({ logId }: { logId: number }) {
   }
   return <span><button type="button" disabled={busy} onClick={go} className="rounded-full border border-slate-300 px-3 py-1 text-sm hover:border-brand disabled:opacity-50">Undo</button>{msg && <span className="ml-2 text-sm text-slate-600">{msg}</span>}</span>;
 }
+
+export function DeletePlayerButton({ playerId, name, count }: { playerId: number; name: string; count: number }) {
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+  async function go() {
+    const typed = prompt(`Delete “${name}” completely, including ${count} handicap(s)? This cannot be undone.\nType DELETE to confirm.`);
+    if (typed !== "DELETE") return;
+    setBusy(true); setMsg(null);
+    const res = await fetch("/api/admin/split", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "delete", playerId, confirm: "DELETE" }) }).catch(() => null);
+    const d = await res?.json().catch(() => ({}));
+    setBusy(false);
+    if (res?.ok) { setMsg(`Deleted (${d.handicaps} handicaps).`); setTimeout(() => window.location.assign("/admin/split"), 1500); } else setMsg(d?.error ?? "Failed.");
+  }
+  return <div className="mt-6 border-t border-slate-100 pt-4"><button type="button" disabled={busy} onClick={go} className="rounded-full border border-red-300 px-4 py-2 text-sm font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50">Delete this player completely</button>{msg && <span className="ml-3 text-sm text-slate-600">{msg}</span>}<p className="mt-1 text-xs text-slate-500">Removes the player and all of their handicaps. Other players are not touched.</p></div>;
+}

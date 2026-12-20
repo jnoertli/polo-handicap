@@ -159,3 +159,14 @@ export async function undoMerge(prisma: PrismaClient, logId: number) {
     return { restoredPlayerId: restored.id, moved: moved.count };
   });
 }
+
+/** Löscht einen Spieler vollständig samt allen Handicaps (unwiderruflich). Prüfkandidaten werden per Kaskade entfernt. */
+export async function deletePlayer(prisma: PrismaClient, playerId: number) {
+  return prisma.$transaction(async (tx) => {
+    const p = await tx.player.findUnique({ where: { id: playerId }, select: { id: true, fullName: true } });
+    if (!p) throw new Error("Player not found.");
+    const h = await tx.handicap.deleteMany({ where: { playerId } });
+    await tx.player.delete({ where: { id: playerId } });
+    return { name: p.fullName, handicaps: h.count };
+  });
+}

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Wordmark } from "@/components/Logo";
-import { SplitForm, UndoMergeButton } from "@/components/SplitForm";
+import { DeletePlayerButton, SplitForm, UndoMergeButton } from "@/components/SplitForm";
 import { adminEnabled, isAdmin } from "@/lib/admin-auth";
 import { prisma } from "@/lib/prisma";
 import { CATEGORY_LABEL, displayName, formatHcp, normalize } from "@/lib/text";
@@ -51,6 +51,7 @@ export default async function SplitPage({ searchParams }: { searchParams: Promis
             playerId={player.id} firstName={player.firstName} lastName={player.lastName}
             handicaps={player.handicaps.map((h) => ({ id: h.id, label: `${h.list.committee.abbreviation || h.list.committee.country} · ${formatHcp(h.value, h.status)}${CATEGORY_LABEL[h.category] ? ` ${CATEGORY_LABEL[h.category]}` : ""} · ${h.club ?? "no club"} · list ${h.list.validFrom.toISOString().slice(0, 10)}` }))}
           />
+          <DeletePlayerButton playerId={player.id} name={displayName(player.fullName)} count={player.handicaps.length} />
         </section>
       )}
 
