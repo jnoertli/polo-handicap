@@ -25,7 +25,8 @@ const OCEAN_EDGE = "#6ab0e4";
 // Drei Orange-Stufen: Kontinente (dunkel), Federn (mittel), Länder mit Handicap (knallig).
 const LAND = "#ecdfc6"; // helles Sand: der Globus soll nicht zu dunkel wirken
 const LAND_ACTIVE = "#ff5800";
-const FEATHER_ALPHA = 0.28;
+const FEATHER_SIZE = 0.24; // Anteil der Kugelhöhe
+const FEATHER_COLOR = LAND_ACTIVE; // volles Orange wie die hervorgehobenen Kontinente
 const BORDER = "#b9a27a";
 
 export default function Globe({
@@ -97,6 +98,19 @@ export default function Globe({
     // Wasserzeichen (Traumfänger) wird auf der Leinwand gezeichnet: über Ozean und Kontinenten, unter den Ländern mit Handicap.
     const mark = new window.Image();
     mark.src = "/feathers.png";
+    // Bildmarke einmal in volles Orange einfärben (Form aus dem PNG, Farbe #ff5800).
+    let tinted: HTMLCanvasElement | null = null;
+    function tint() {
+      const c = document.createElement("canvas");
+      c.width = mark.naturalWidth; c.height = mark.naturalHeight;
+      const t = c.getContext("2d");
+      if (!t) return mark as unknown as CanvasImageSource;
+      t.drawImage(mark, 0, 0);
+      t.globalCompositeOperation = "source-in";
+      t.fillStyle = FEATHER_COLOR; t.fillRect(0, 0, c.width, c.height);
+      tinted = c;
+      return c;
+    }
     const boundsPath = geoPath(projection);
     const byId = new Map(world.features.map((f) => [String(f.id), f]));
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -128,10 +142,8 @@ export default function Globe({
       };
       draws(world!.features.filter((f) => !activeIds.has(String(f.id))), LAND);
       if (mark.complete && mark.naturalWidth) {
-        const mh = size * 0.29, mw = (mh * mark.naturalWidth) / mark.naturalHeight;
-        g.save(); g.globalAlpha = FEATHER_ALPHA;
-        g.drawImage(mark, size / 2 - mw / 2, size / 2 - mh / 2, mw, mh);
-        g.restore();
+        const mh = size * FEATHER_SIZE, mw = (mh * mark.naturalWidth) / mark.naturalHeight;
+        g.drawImage(tinted ?? tint(), size / 2 - mw / 2, size / 2 - mh / 2, mw, mh);
       }
       draws(active, LAND_ACTIVE);
 
