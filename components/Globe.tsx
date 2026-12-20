@@ -20,8 +20,11 @@ export type GlobeMarker = {
 };
 
 // Corporate Design Standing Rock: Schwarz, Weiß und Orange #ff5800.
-const OCEAN = "#2a6cb0"; // Meer wie bei Apple/Google Maps: mittleres Blau, zum Rand heller
-const OCEAN_EDGE = "#6ab0e4";
+// Meer wie auf dem Google-Maps-Globus: tiefes Blau, Flachwasser (helles Türkis) entlang der Küsten, weicher Glanz, Lufthülle am Rand.
+const OCEAN_DEEP = "#123f7e";
+const OCEAN = "#1d5ca3";
+const OCEAN_EDGE = "#5aa5de";
+const SHALLOW = "110,200,235";
 // Drei Orange-Stufen: Kontinente (dunkel), Federn (mittel), Länder mit Handicap (knallig).
 const LAND = "#ecdfc6"; // helles Sand: der Globus soll nicht zu dunkel wirken
 const LAND_ACTIVE = "#ff5800";
@@ -128,9 +131,21 @@ export default function Globe({
       g.clearRect(0, 0, size, size);
 
       const sea = g.createRadialGradient(size * 0.45, size * 0.42, radius * 0.15, size / 2, size / 2, radius);
-      sea.addColorStop(0, OCEAN); sea.addColorStop(0.7, OCEAN); sea.addColorStop(1, OCEAN_EDGE);
+      sea.addColorStop(0, OCEAN); sea.addColorStop(0.45, OCEAN_DEEP); sea.addColorStop(0.8, OCEAN); sea.addColorStop(1, OCEAN_EDGE);
       g.beginPath(); path({ type: "Sphere" }); g.fillStyle = sea; g.fill();
-      g.beginPath(); path(grat); g.strokeStyle = "rgba(255,255,255,0.14)"; g.lineWidth = 0.5; g.stroke();
+      g.beginPath(); path(grat); g.strokeStyle = "rgba(255,255,255,0.08)"; g.lineWidth = 0.5; g.stroke();
+
+      // Flachwasser: breite, weiche Küstenstreifen (mehrere Durchgänge), nur innerhalb der Kugel.
+      g.save();
+      g.beginPath(); path({ type: "Sphere" }); g.clip();
+      g.beginPath(); for (const f of world!.features) path(f as Feature);
+      g.lineJoin = "round";
+      for (const [w, a] of [[14, 0.07], [9, 0.1], [5, 0.14], [2.5, 0.2]] as const) { g.lineWidth = w; g.strokeStyle = `rgba(${SHALLOW},${a})`; g.stroke(); }
+      // Glanz der Sonne auf dem Wasser (Land wird danach darübergemalt).
+      const spec = g.createRadialGradient(size * 0.36, size * 0.3, 0, size * 0.36, size * 0.3, radius * 0.75);
+      spec.addColorStop(0, "rgba(255,255,255,0.28)"); spec.addColorStop(0.5, "rgba(190,225,255,0.09)"); spec.addColorStop(1, "rgba(255,255,255,0)");
+      g.fillStyle = spec; g.fillRect(0, 0, size, size);
+      g.restore();
 
       const active = world!.features.filter((f) => activeIds.has(String(f.id)));
       const draws = (fs: typeof active, fill: string) => {
@@ -147,6 +162,10 @@ export default function Globe({
       }
       draws(active, LAND_ACTIVE);
 
+      // Lufthülle: schmaler blauer Schimmer außen um die Kugel.
+      const halo = g.createRadialGradient(size / 2, size / 2, radius, size / 2, size / 2, size / 2);
+      halo.addColorStop(0, "rgba(130,195,255,0.45)"); halo.addColorStop(1, "rgba(130,195,255,0)");
+      g.fillStyle = halo; g.fillRect(0, 0, size, size);
       g.beginPath(); path({ type: "Sphere" }); g.strokeStyle = "rgba(255,88,0,0.7)"; g.lineWidth = 1.5; g.stroke();
       const shade = g.createRadialGradient(size * 0.38, size * 0.32, radius * 0.1, size / 2, size / 2, radius);
       shade.addColorStop(0, "rgba(255,255,255,0.10)"); shade.addColorStop(1, "rgba(0,0,0,0.12)");
