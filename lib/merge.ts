@@ -16,6 +16,8 @@ export async function resolveCandidate(prisma: PrismaClient, id: number, action:
       const ha = await tx.handicap.findMany({ where: { playerId: a.id } });
       const clash = hb.find((x) => ha.some((y) => y.listId === x.listId && y.category === x.category));
       if (clash) throw new Error("Both players have a handicap in the same list and category. They cannot be the same person.");
+      const snap = (p: typeof a) => ({ firstName: p.firstName, lastName: p.lastName, fullName: p.fullName, searchName: p.searchName, nameKey: p.nameKey, birthYear: p.birthYear, nationality: p.nationality, needsReview: p.needsReview });
+      await tx.mergeLog.create({ data: { keptPlayerId: a.id, removed: snap(b), kept: snap(a), handicapIds: hb.map((x) => x.id) } });
       await tx.handicap.updateMany({ where: { playerId: b.id }, data: { playerId: a.id } });
       await tx.player.update({
         where: { id: a.id },
@@ -103,4 +105,57 @@ export async function scanDuplicates(prisma: PrismaClient): Promise<{ created: n
   const flagged = [...new Set(data.flatMap((d) => [d.playerAId, d.playerBId]))];
   if (flagged.length) await prisma.player.updateMany({ where: { id: { in: flagged } }, data: { needsReview: true } });
   return { created: data.length, groups: gcount };
+}
+
+type Snap = { firstName: string; lastName: string; fullName: string; searchName: string; nameKey: string; birthYear: number | null; nationality: string | null; needsReview: boolean };
+
+const orderedPair = (x: number, y: number) => (x < y ? { playerAId: x, playerBId: y } : { playerAId: y, playerBId: x });
+
+/** Merkt zwei Spieler als „verschiedene Personen“ vor, damit der Scan sie nicht erneut vorschlägt. */
+async function markDistinct(tx: Pick<PrismaClient, "duplicateCandidate">, x: number, y: number, reason: string) {
+  const pair = orderedPair(x, y);
+  const exists = await tx.duplicateCandidate.findUnique({ where: { playerAId_playerBId: pair } });
+  if (exists) await tx.duplicateCandidate.update({ where: { id: exists.id }, data: { status: "DISTINCT" } });
+  else await tx.duplicateCandidate.create({ data: { ...pair, reason, status: "DISTINCT" } });
+}
+
+/**
+ * Teilt einen Spieler: die gewählten Handicaps wandern zu einem NEUEN Spieler (z. B. der Sohn, der fälschlich mit dem Vater
+ * zusammengeführt wurde). Mindestens ein Handicap bleibt beim ursprünglichen Spieler. Geburtsjahr und Nationalität des neuen
+ * Spielers bleiben leer (unbekannt). Beide werden als „verschiedene Personen“ vermerkt.
+ */
+export async function splitPlayer(prisma: PrismaClient, args: { playerId: number; handicapIds: number[]; firstName: string; lastName: string }) {
+  const firstName = args.firstName.trim().replace(/\s+/g, " "), lastName = args.lastName.trim().replace(/\s+/g, " ");
+  if (!firstName || !lastName) throw new Error("Please enter first and last name for the new player.");
+  return prisma.$transaction(async (tx) => {
+    const p = await tx.player.findUniqueOrThrow({ where: { id: args.playerId } });
+    const all = await tx.handicap.findMany({ where: { playerId: p.id }, select: { id: true } });
+    const ids = [...new Set(args.handicapIds)].filter((id) => all.some((h) => h.id === id));
+    if (!ids.length) throw new Error("Please select at least one handicap to move.");
+    if (ids.length >= all.length) throw new Error("At least one handicap must stay with the original player.");
+    const fullName = `${firstName} ${lastName}`;
+    const created = await tx.player.create({
+      data: { firstName, lastName, fullName, searchName: normalize(fullName), nameKey: nameKeyParts(firstName, lastName), birthYear: null, nationality: null, needsReview: false },
+    });
+    await tx.handicap.updateMany({ where: { id: { in: ids } }, data: { playerId: created.id } });
+    await markDistinct(tx, p.id, created.id, "Split manually: different people with the same name");
+    return { newPlayerId: created.id, moved: ids.length };
+  });
+}
+
+/** Macht eine Zusammenführung rückgängig: der entfernte Spieler wird neu angelegt, seine Handicaps wandern zurück. */
+export async function undoMerge(prisma: PrismaClient, logId: number) {
+  return prisma.$transaction(async (tx) => {
+    const log = await tx.mergeLog.findUniqueOrThrow({ where: { id: logId } });
+    if (log.undoneAt) throw new Error("Already undone.");
+    const removed = log.removed as Snap, kept = log.kept as Snap;
+    const keptPlayer = await tx.player.findUnique({ where: { id: log.keptPlayerId } });
+    if (!keptPlayer) throw new Error("The merged player no longer exists.");
+    const restored = await tx.player.create({ data: { ...removed } });
+    const moved = await tx.handicap.updateMany({ where: { id: { in: log.handicapIds }, playerId: keptPlayer.id }, data: { playerId: restored.id } });
+    await tx.player.update({ where: { id: keptPlayer.id }, data: { ...kept } });
+    await markDistinct(tx, keptPlayer.id, restored.id, "Merge undone: different people");
+    await tx.mergeLog.update({ where: { id: log.id }, data: { undoneAt: new Date() } });
+    return { restoredPlayerId: restored.id, moved: moved.count };
+  });
 }

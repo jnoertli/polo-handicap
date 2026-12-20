@@ -255,3 +255,17 @@ model ProfilePhoto {
   data      Bytes
   updatedAt DateTime @updatedAt
 }
+
+/// Protokoll einer Zusammenführung zweier Spieler, damit sie rückgängig gemacht werden kann (Seite /admin/split)
+model MergeLog {
+  id           Int       @id @default(autoincrement())
+  createdAt    DateTime  @default(now())
+  keptPlayerId Int
+  /// Stand des entfernten Spielers vor dem Merge (Namen, Geburtsjahr, Nationalität)
+  removed      Json
+  /// Stand des behaltenen Spielers vor dem Merge
+  kept         Json
+  /// IDs der verschobenen Handicaps
+  handicapIds  Int[]
+  undoneAt     DateTime?
+}
