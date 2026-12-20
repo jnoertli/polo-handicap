@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Wordmark } from "@/components/Logo";
 import DuplicateActions, { ScanButton } from "@/components/DuplicateActions";
 import { adminEnabled, isAdmin } from "@/lib/admin-auth";
+import { fatherSonHints } from "@/lib/fatherson";
 import { prisma } from "@/lib/prisma";
 import { CATEGORY_LABEL, displayName, formatHcp } from "@/lib/text";
 
@@ -32,8 +33,11 @@ export default async function DuplicatesPage() {
       <ScanButton />
       {cands.length === 0 && <p className="mt-6 rounded-xl bg-emerald-50 p-4 text-emerald-900">Nothing to review.</p>}
       <div className="mt-6 space-y-6">
-        {cands.map((c) => (
-          <section key={c.id} className="rounded-2xl border border-slate-200 bg-white p-4">
+        {cands.map((c) => {
+          const hints = fatherSonHints(c.playerA, c.playerB);
+          return (
+          <section key={c.id} className={`rounded-2xl border bg-white p-4 ${hints.length ? "border-amber-400" : "border-slate-200"}`}>
+            {hints.length > 0 && <p className="mb-2 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900"><b>Possibly father and son:</b> {hints.join("; ")}. Probably two different people unless the data says otherwise.</p>}
             <p className="text-xs text-slate-500">{c.reason}</p>
             <div className="mt-3 grid gap-4 sm:grid-cols-2">
               {[c.playerA, c.playerB].map((p) => (
@@ -53,7 +57,8 @@ export default async function DuplicatesPage() {
             </div>
             <DuplicateActions id={c.id} />
           </section>
-        ))}
+          );
+        })}
       </div>
     </main>
   );
