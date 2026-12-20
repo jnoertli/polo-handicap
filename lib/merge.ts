@@ -1,5 +1,4 @@
 import type { PrismaClient } from "@prisma/client";
-import { nationalitiesAgree } from "./import/values";
 import { firstGiven, nameKeyParts, nameRelation, nameTokens, normalize, surnameAnchor } from "./text";
 
 /** Entscheidung zu einem Dubletten-Verdacht. "same": B wird in A zusammengeführt. "distinct": zwei verschiedene Personen. */
@@ -46,49 +45,6 @@ export async function resolveCandidate(prisma: PrismaClient, id: number, action:
     const ids = new Set(open.flatMap((o) => [o.playerAId, o.playerBId]));
     await tx.player.updateMany({ where: { needsReview: true, id: { notIn: [...ids] } }, data: { needsReview: false } });
   });
-}
-
-type SafePlayer = { id: number; birthYear: number | null; nationality: string | null; nameKey: string };
-
-/** Sicheres Paar: gleicher Namensschlüssel, Geburtsjahr nur einseitig bekannt, Nationalität stimmt überein. */
-export function isSafePair(a: SafePlayer, b: SafePlayer): boolean {
-  return a.nameKey === b.nameKey && (a.birthYear === null) !== (b.birthYear === null) && nationalitiesAgree(a.nationality, b.nationality);
-}
-
-/** Beweisbar verschieden: beide Geburtsjahre bekannt und unterschiedlich. */
-export function isConflict(a: SafePlayer, b: SafePlayer): boolean {
-  return a.birthYear !== null && b.birthYear !== null && a.birthYear !== b.birthYear;
-}
-
-/**
- * Führt ALLE offenen Paare zusammen (ausdrücklich vom Admin angeordnet), außer
- * - Paaren mit verschiedenen, bekannten Geburtsjahren (beweisbar verschiedene Personen) und
- * - Paaren, die nicht zusammengeführt werden können (gleiche Liste und Kategorie doppelt belegt).
- * Diese bleiben zur Einzelprüfung offen.
- */
-export async function mergeAllPairs(prisma: PrismaClient): Promise<{ merged: number; skippedBirthYear: number; skippedOther: number }> {
-  const ids = (await prisma.duplicateCandidate.findMany({ where: { status: "PENDING" }, select: { id: true }, orderBy: { id: "asc" } })).map((c) => c.id);
-  let merged = 0, skippedBirthYear = 0, skippedOther = 0;
-  for (const id of ids) {
-    const c = await prisma.duplicateCandidate.findUnique({ where: { id }, include: { playerA: true, playerB: true } });
-    if (!c || c.status !== "PENDING") continue; // durch einen früheren Merge schon erledigt
-    if (isConflict(c.playerA, c.playerB)) { skippedBirthYear++; continue; }
-    try { await resolveCandidate(prisma, id, "same"); merged++; } catch { skippedOther++; }
-  }
-  return { merged, skippedBirthYear, skippedOther };
-}
-
-/** Führt alle offenen sicheren Paare zusammen, in denen beide Spieler in genau diesem einen offenen Fall vorkommen. */
-export async function mergeSafePairs(prisma: PrismaClient): Promise<{ merged: number; skipped: number }> {
-  const cands = await prisma.duplicateCandidate.findMany({ where: { status: "PENDING" }, include: { playerA: true, playerB: true } });
-  const count = new Map<number, number>();
-  for (const c of cands) for (const id of [c.playerAId, c.playerBId]) count.set(id, (count.get(id) ?? 0) + 1);
-  let merged = 0, skipped = 0;
-  for (const c of cands) {
-    if (!isSafePair(c.playerA, c.playerB) || count.get(c.playerAId) !== 1 || count.get(c.playerBId) !== 1) { skipped++; continue; }
-    try { await resolveCandidate(prisma, c.id, "same"); merged++; } catch { skipped++; }
-  }
-  return { merged, skipped };
 }
 
 /**
@@ -147,48 +103,4 @@ export async function scanDuplicates(prisma: PrismaClient): Promise<{ created: n
   const flagged = [...new Set(data.flatMap((d) => [d.playerAId, d.playerBId]))];
   if (flagged.length) await prisma.player.updateMany({ where: { id: { in: flagged } }, data: { needsReview: true } });
   return { created: data.length, groups: gcount };
-}
-
-/**
- * Führt Spieler zusammen, die nach Namensabgleich (Müller = Muller = Mueller, Reihenfolge egal) exakt gleich heißen.
- * Zuerst werden Suchname/Schlüssel neu berechnet und Prüffälle angelegt, dann alle Paare mit gleichem Namensschlüssel
- * zusammengeführt, außer bei Widerspruch: zwei verschiedene bekannte Geburtsjahre, zwei verschiedene bekannte
- * Nationalitäten oder ein Handicap in derselben Liste und Kategorie (dann sind es zwei Personen).
- * Namenszusätze wie (H)/(N)/Jnr zählen nicht als gleicher Name.
- */
-export async function mergeSameNames(prisma: PrismaClient): Promise<{
-  merged: number; skippedBirthYear: number; skippedNationality: number; skippedClub: number; skippedUnconfirmed: number; skippedOther: number;
-}> {
-  await scanDuplicates(prisma);
-  const ids = (await prisma.duplicateCandidate.findMany({ where: { status: "PENDING" }, select: { id: true }, orderBy: { id: "asc" } })).map((c) => c.id);
-  let merged = 0, skippedBirthYear = 0, skippedNationality = 0, skippedClub = 0, skippedUnconfirmed = 0, skippedOther = 0;
-  const clubsOf = async (playerId: number) =>
-    (await prisma.handicap.findMany({ where: { playerId, club: { not: null } }, select: { club: true } })).map((h) => (h.club as string).trim().toLowerCase());
-  const clubMatch = (x: string[], y: string[]) => x.some((a) => y.some((b) => a === b || (a.length >= 4 && b.length >= 4 && (a.includes(b) || b.includes(a)))));
-
-  for (const id of ids) {
-    const c = await prisma.duplicateCandidate.findUnique({ where: { id }, include: { playerA: true, playerB: true } });
-    if (!c || c.status !== "PENDING") continue;
-    const rel = nameRelation(c.playerA.nameKey, c.playerB.nameKey);
-    if (rel === "subset" && firstGiven(c.playerA.firstName) !== firstGiven(c.playerB.firstName)) continue;
-    if (rel !== "equal" && rel !== "subset") continue; // Zusätze (H)/(N)/Jnr unterscheiden sich: bleibt zur Einzelprüfung
-    if (isConflict(c.playerA, c.playerB)) { skippedBirthYear++; continue; }
-    const natBoth = !!(c.playerA.nationality && c.playerB.nationality);
-    if (natBoth && !nationalitiesAgree(c.playerA.nationality, c.playerB.nationality)) { skippedNationality++; continue; }
-
-    if (rel === "subset") {
-      // Ein Namensteil (z. B. zweiter Vorname) fehlt: nur dieselbe Person, wenn alle vergleichbaren Angaben übereinstimmen
-      // und mindestens eine Angabe das bestätigt. Sonst bleibt es zur Einzelprüfung.
-      const [ca, cb] = [await clubsOf(c.playerAId), await clubsOf(c.playerBId)];
-      const clubBoth = ca.length > 0 && cb.length > 0;
-      if (clubBoth && !clubMatch(ca, cb)) { skippedClub++; continue; }
-      const confirmed =
-        (c.playerA.birthYear !== null && c.playerA.birthYear === c.playerB.birthYear) ||
-        (natBoth) || // Übereinstimmung wurde oben bereits geprüft
-        (clubBoth);
-      if (!confirmed) { skippedUnconfirmed++; continue; }
-    }
-    try { await resolveCandidate(prisma, id, "same"); merged++; } catch { skippedOther++; }
-  }
-  return { merged, skippedBirthYear, skippedNationality, skippedClub, skippedUnconfirmed, skippedOther };
 }

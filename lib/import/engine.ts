@@ -218,26 +218,21 @@ export type Decision =
 
 /**
  * Sicher gleich: gleicher Namensschlüssel UND gleiches Geburtsjahr.
- * Ebenfalls sicher: gleicher Name, in derselben Komitee-Liste schon vorhanden und Geburtsjahre widersprechen sich nicht
- * (Folgeliste desselben Komitees). Alles andere: neuer Spieler + Prüfliste, niemals automatisch mergen.
+ * Ebenfalls: gleicher Name UND gleicher Club in einer früheren Liste desselben Komitees (genau ein Treffer, Geburtsjahre ohne Widerspruch).
+ * Alles andere, auch gleicher Name + gleiche Nationalität: neuer Spieler + Prüfliste, niemals automatisch mergen (Vater und Sohn).
  */
 export function decide(known: KnownPlayer[], r: Row): Decision {
   const same = known.filter((k) => k.key === r.key);
   const byYear = r.birthYear !== null ? same.find((k) => k.birthYear === r.birthYear) : undefined;
   if (byYear) return { type: "link", playerId: byYear.id, why: "same name and birth year" };
+  // Gleicher Name reicht nie (Vater und Sohn heißen oft gleich): in einer früheren Liste desselben Komitees nur über denselben Club
+  // und nur bei genau einem Treffer. Fehlt der Club auf einer Seite oder gibt es mehrere Treffer: neuer Spieler + Prüfliste.
   const prev = same.filter((k) => k.inCommittee && (k.birthYear === null || r.birthYear === null || k.birthYear === r.birthYear));
-  if (prev.length === 1) return { type: "link", playerId: prev[0].id, why: "same name in an earlier list of this committee" };
-  if (prev.length > 1 && r.club) {
-    // Mehrere gleichnamige Spieler im Komitee: nur über denselben Club eindeutig
+  if (prev.length && r.club) {
     const rc = r.club.toLowerCase();
     const byClub = prev.filter((k) => k.clubs?.some((c) => c === rc || c.includes(rc) || rc.includes(c)));
     if (byClub.length === 1) return { type: "link", playerId: byClub[0].id, why: "same name and club in an earlier list of this committee" };
   }
-  // Geburtsjahr nur auf einer Seite bekannt, Nationalität stimmt überein, genau ein Treffer: derselbe Spieler
-  const partial = same.filter(
-    (k) => (k.birthYear === null) !== (r.birthYear === null) && nationalitiesAgree(k.nationality, r.nationality),
-  );
-  if (partial.length === 1 && same.length === 1) return { type: "link", playerId: partial[0].id, why: "same name and nationality, birth year known on one side only" };
   // Verwandte Namen (fehlender zweiter Vorname, Zusätze wie (H)/(N)/Jnr): nur zur Prüfung vormerken
   const anchor = surnameAnchor(r.lastName);
   const near = anchor ? known.filter((k) => k.key !== r.key && (k.anchor ?? "") === anchor && nameRelation(k.key, r.key) !== null) : [];
