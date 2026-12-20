@@ -292,7 +292,8 @@ export async function saveList(
       const committee =
         "id" in args.committee
           ? await tx.committee.findUniqueOrThrow({ where: { id: args.committee.id } })
-          : await tx.committee.create({ data: { ...args.committee, website: args.committee.website || null } });
+          : (await tx.committee.findUnique({ where: { country_name: { country: args.committee.country, name: args.committee.name } } })) ??
+            (await tx.committee.create({ data: { ...args.committee, website: args.committee.website || null } }));
       await tx.committee.update({ where: { id: committee.id }, data: { importMapping: args.mapping as unknown as Prisma.InputJsonValue } });
 
       const exists = await tx.handicapList.findUnique({
