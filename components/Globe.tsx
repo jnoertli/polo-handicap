@@ -25,7 +25,7 @@ const OCEAN_EDGE = "#6ab0e4";
 // Drei Orange-Stufen: Kontinente (dunkel), Federn (mittel), Länder mit Handicap (knallig).
 const LAND = "#ecdfc6"; // helles Sand: der Globus soll nicht zu dunkel wirken
 const LAND_ACTIVE = "#ff5800";
-const FEATHER_SIZE = 0.24; // Anteil der Kugelhöhe
+const FEATHER_SIZE = 0.17; // Anteil der Kugelhöhe
 const FEATHER_COLOR = LAND_ACTIVE; // volles Orange wie die hervorgehobenen Kontinente
 const BORDER = "#b9a27a";
 
