@@ -13,6 +13,16 @@ export const STAGE_LABEL: Record<StageKey, string> = {
   NO_LIST: "No list available",
 };
 
+/** Farben je Stufe (hier statt in der Client-Komponente, damit die Server-Seite sie lesen kann). */
+export const STAGE_COLOR: Record<StageKey, { bar: string; badge: string }> = {
+  NOT_STARTED: { bar: "bg-slate-200", badge: "bg-slate-100 text-slate-700" },
+  REQUESTED: { bar: "bg-amber-400", badge: "bg-amber-50 text-amber-900" },
+  RECEIVED: { bar: "bg-sky-400", badge: "bg-sky-50 text-sky-900" },
+  IMPORTED: { bar: "bg-emerald-400", badge: "bg-emerald-50 text-emerald-800" },
+  VERIFIED: { bar: "bg-emerald-700", badge: "bg-emerald-700 text-white" },
+  NO_LIST: { bar: "bg-slate-400", badge: "bg-slate-200 text-slate-700" },
+};
+
 export type OverviewRow = {
   fipName: string;
   countryCode: string | null;

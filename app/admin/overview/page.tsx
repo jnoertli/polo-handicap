@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Wordmark } from "@/components/Logo";
-import OverviewTable, { STAGE_COLOR } from "@/components/OverviewTable";
+import OverviewTable from "@/components/OverviewTable";
 import { adminEnabled, isAdmin } from "@/lib/admin-auth";
-import { loadOverview, STAGE_LABEL, STAGE_ORDER } from "@/lib/overview";
+import { loadOverview, STAGE_COLOR, STAGE_LABEL, STAGE_ORDER } from "@/lib/overview";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Lists overview – HandicAPP", robots: { index: false, follow: false } };

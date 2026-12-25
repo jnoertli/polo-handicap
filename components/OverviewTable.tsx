@@ -2,17 +2,8 @@
 import { Fragment, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { STAGE_LABEL, STAGE_ORDER, type OverviewRow, type StageKey } from "@/lib/overview";
+import { STAGE_COLOR, STAGE_LABEL, STAGE_ORDER, type OverviewRow, type StageKey } from "@/lib/overview";
 import { flag } from "@/lib/text";
-
-export const STAGE_COLOR: Record<StageKey, { bar: string; badge: string }> = {
-  NOT_STARTED: { bar: "bg-slate-200", badge: "bg-slate-100 text-slate-700" },
-  REQUESTED: { bar: "bg-amber-400", badge: "bg-amber-50 text-amber-900" },
-  RECEIVED: { bar: "bg-sky-400", badge: "bg-sky-50 text-sky-900" },
-  IMPORTED: { bar: "bg-emerald-400", badge: "bg-emerald-50 text-emerald-800" },
-  VERIFIED: { bar: "bg-emerald-700", badge: "bg-emerald-700 text-white" },
-  NO_LIST: { bar: "bg-slate-400", badge: "bg-slate-200 text-slate-700" },
-};
 
 const input = "w-full rounded-lg border border-slate-300 bg-white px-2 py-1 text-sm";
 
