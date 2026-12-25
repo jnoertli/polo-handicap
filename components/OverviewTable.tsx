@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { STAGE_COLOR, STAGE_LABEL, STAGE_ORDER, type OverviewRow, type StageKey } from "@/lib/overview";
 import { flag } from "@/lib/text";
+import { LANG_LABEL, langFor, requestMail } from "@/lib/request-mail";
 
 const input = "w-full rounded-lg border border-slate-300 bg-white px-2 py-1 text-sm";
 
@@ -16,6 +17,11 @@ function Edit({ r, onDone }: { r: OverviewRow; onDone: () => void }) {
     const res = await fetch("/api/admin/overview", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ fipName: r.fipName, stage, url, fileLink, contactEmail: mail, nextStep: next }) }).catch(() => null);
     setBusy(false);
     if (res?.ok) { setMsg("Saved."); onDone(); } else setMsg((await res?.json().catch(() => ({})))?.error ?? "Failed.");
+  }
+  const [lang, setLang] = useState(langFor(r.countryCode)), [draft, setDraft] = useState(false), [copied, setCopied] = useState(false);
+  const mailText = requestMail(lang, r.fipName, `${typeof window !== "undefined" ? window.location.origin : ""}/sources`);
+  async function copy() {
+    try { await navigator.clipboard.writeText(`${mailText.subject}\n\n${mailText.body}`); setCopied(true); } catch { setMsg("Copy failed, select the text by hand."); }
   }
   return (
     <div className="grid gap-3 bg-slate-50 p-4 sm:grid-cols-2">
@@ -33,6 +39,24 @@ function Edit({ r, onDone }: { r: OverviewRow; onDone: () => void }) {
         <button disabled={busy} onClick={save} className="rounded-lg bg-slate-900 px-4 py-1.5 text-sm font-semibold text-white disabled:opacity-50">Save</button>
         <Link href="/admin/sources" className="text-sm text-slate-600 underline">Automatic check settings</Link>
         {msg && <span className="text-sm text-slate-600">{msg}</span>}
+      </div>
+      <div className="sm:col-span-2 border-t border-slate-200 pt-3">
+        <button onClick={() => setDraft(!draft)} className="text-sm font-semibold underline">{draft ? "Hide request mail" : "Request mail draft"}</button>
+        {draft && (
+          <div className="mt-3 grid gap-2">
+            <div className="flex flex-wrap items-center gap-3 text-xs font-medium text-slate-600">
+              <label>Language <select className="ml-1 rounded-lg border border-slate-300 bg-white px-2 py-1 text-sm" value={lang} onChange={(e) => { setLang(e.target.value as typeof lang); setCopied(false); }}>
+                {(Object.keys(LANG_LABEL) as (keyof typeof LANG_LABEL)[]).map((k) => <option key={k} value={k}>{LANG_LABEL[k]}</option>)}
+              </select></label>
+              <button onClick={copy} className="rounded-lg bg-slate-900 px-3 py-1 text-sm font-semibold text-white">{copied ? "Copied" : "Copy"}</button>
+              {mail && <a className="underline" href={`mailto:${mail}?subject=${encodeURIComponent(mailText.subject)}&body=${encodeURIComponent(mailText.body)}`}>Open in mail app</a>}
+              <button onClick={() => { setStage("REQUESTED"); setNext((n) => n || "Waiting for the association's reply"); }} className="underline">Set status to “Requested” (then Save)</button>
+            </div>
+            <p className="text-sm font-semibold text-slate-800">{mailText.subject}</p>
+            <pre className="max-h-72 overflow-auto whitespace-pre-wrap rounded-lg border border-slate-200 bg-white p-3 text-xs text-slate-700">{mailText.body}</pre>
+            <p className="text-xs text-slate-500">Nothing is sent from here. Replace [name] before sending, and send it from your own mail account.</p>
+          </div>
+        )}
       </div>
     </div>
   );
