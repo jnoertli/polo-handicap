@@ -133,6 +133,15 @@ enum SourceKind {
   NOT_PUBLISHED // keine Liste verfügbar
 }
 
+/// Arbeitsstand je Verband in der Listen-Übersicht (/admin/overview).
+enum SourceStage {
+  NOT_STARTED
+  REQUESTED // Liste angefragt
+  RECEIVED // Liste erhalten, noch nicht importiert
+  IMPORTED
+  VERIFIED // importiert und Dubletten geprüft
+}
+
 /// Wartebereich: eine eingereichte Liste, die erst nach Freigabe im Admin in die Datenbank kommt.
 enum PendingStatus {
   PENDING
@@ -182,6 +191,11 @@ model Source {
   dataHash        String?
   /// true = vom Abruf-Parser gelieferte Listen werden ohne Freigabe importiert (mit Plausibilitätsprüfung)
   autoImport      Boolean    @default(false)
+  /// Listen-Übersicht: Arbeitsstand, Link zur abgelegten Datei (nur Link, nie die Datei), Kontakt-E-Mail, nächster Schritt
+  stage            SourceStage @default(NOT_STARTED)
+  fileLink         String?
+  contactEmail     String?
+  nextStep         String?
   updatedAt        DateTime   @updatedAt
 }
 
