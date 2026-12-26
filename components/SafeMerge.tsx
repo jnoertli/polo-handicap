@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 
 type Pl = { id: number; name: string; born: number | null; nationality: string | null; handicaps: { label: string; club: string | null; list: string }[] };
-type Pair = { id: number; reasons: string[]; note?: string; players: [Pl, Pl] };
+type Pair = { id: number; tier: "strong" | "probable"; reasons: string[]; note?: string; players: [Pl, Pl] };
 
 /** Vorschau und Zusammenführen sicherer Paare (gleiches Geburtsjahr + gleicher Club + verwandter Name). Nichts passiert ohne Bestätigung; Undo unter /admin/split. */
 export default function SafeMerge() {
@@ -20,11 +20,11 @@ export default function SafeMerge() {
     const d = await res?.json().catch(() => ({}));
     setBusy(false);
     if (!res?.ok) { setMsg({ ok: false, text: d?.error ?? "Failed." }); return; }
-    setPairs(d.pairs); setPending(d.pending); setSel(new Set(d.pairs.map((p: Pair) => p.id)));
+    setPairs(d.pairs); setPending(d.pending); setSel(new Set(d.pairs.filter((p: Pair) => p.tier === "strong").map((p: Pair) => p.id)));
   }
 
   async function merge() {
-    if (!confirm(`Merge ${sel.size} pair(s) into one player each?\n\nOnly pairs with the same birth year and the same club are listed. Each merge is logged and can be undone one by one under “Split player”.`)) return;
+    if (!confirm(`Merge ${sel.size} pair(s) into one player each (${pairs?.filter((p) => sel.has(p.id) && p.tier === "probable").length ?? 0} of them only probable)?\n\nEach merge is logged and can be undone one by one under “Split player”.`)) return;
     setBusy(true); setMsg(null);
     const res = await fetch("/api/admin/duplicates", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "mergeSafe", ids: [...sel] }) }).catch(() => null);
     const d = await res?.json().catch(() => ({}));
@@ -39,7 +39,7 @@ export default function SafeMerge() {
   return (
     <section className="mt-4 rounded-2xl border border-slate-200 bg-white p-4">
       <h2 className="font-semibold">Merge safe pairs</h2>
-      <p className="mt-1 text-sm text-slate-600">Finds pairs where everything known matches: same birth year, at least one shared club, same first name, related names, no conflicting nationality and no handicap in the same list and category. Father and son never share a birth year. You see the list first and decide.</p>
+      <p className="mt-1 text-sm text-slate-600">Two levels. <b>Strong</b>: same birth year and a shared club. <b>Probable</b>: no birth year on one or both sides (for example lists without birth dates), but the name is the same or only a name part is missing, the first name is equal, nothing contradicts, and no third player has a related name (so no possible father or son). Strong pairs are ticked, probable pairs are not: you decide.</p>
       <button disabled={busy} onClick={preview} className="mt-3 rounded-xl border border-slate-300 bg-white px-4 py-2 font-medium disabled:opacity-50">{busy && !pairs ? "Searching…" : "Find safe pairs"}</button>
       {msg && <p role="status" className={`mt-3 rounded-xl px-4 py-2 text-sm ${msg.ok ? "bg-emerald-50 text-emerald-800" : "bg-red-50 text-red-800"}`}>{msg.text}</p>}
       {pairs && (
@@ -48,7 +48,8 @@ export default function SafeMerge() {
           {pairs.length > 0 && (
             <>
               <div className="mt-2 flex flex-wrap gap-3 text-sm">
-                <button className="underline" onClick={() => setSel(new Set(pairs.map((p) => p.id)))}>Select all</button>
+                <button className="underline" onClick={() => setSel(new Set(pairs.filter((p) => p.tier === "strong").map((p) => p.id)))}>Select strong only ({pairs.filter((p) => p.tier === "strong").length})</button>
+                <button className="underline" onClick={() => setSel(new Set(pairs.map((p) => p.id)))}>Select all ({pairs.length})</button>
                 <button className="underline" onClick={() => setSel(new Set())}>Select none</button>
               </div>
               <ul className="mt-2 max-h-96 divide-y divide-slate-100 overflow-auto rounded-xl border border-slate-200 text-sm">
@@ -57,7 +58,7 @@ export default function SafeMerge() {
                     <label className="flex items-start gap-2">
                       <input type="checkbox" className="mt-1" checked={sel.has(p.id)} onChange={() => toggle(p.id)} />
                       <span>
-                        <b>{p.players[0].name}</b> <span className="text-slate-500">≡</span> <b>{p.players[1].name}</b>
+                        <span className={`mr-2 rounded px-1.5 py-0.5 text-xs font-semibold ${p.tier === "strong" ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-900"}`}>{p.tier}</span><b>{p.players[0].name}</b> <span className="text-slate-500">≡</span> <b>{p.players[1].name}</b>
                         <span className="block text-xs text-slate-500">{p.reasons.join(" · ")}</span>
                         {p.note && <span className="block text-xs text-amber-800">{p.note}</span>}
                         <span className="block text-xs text-slate-600">{p.players.map((pl) => `#${pl.id}: ${pl.handicaps.map((h) => `${h.label}${h.club ? ` (${h.club})` : ""}`).join(", ") || "no handicaps"}`).join("  |  ")}</span>

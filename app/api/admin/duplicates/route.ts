@@ -13,7 +13,7 @@ export async function POST(req: Request) {
   if (raw?.action === "previewSafe") {
     const { safe, pending } = await findSafePairs(prisma);
     return Response.json({ pending, pairs: safe.map((s) => ({
-      id: s.id, reasons: s.reasons, note: s.note,
+      id: s.id, tier: s.tier, reasons: s.reasons, note: s.note,
       players: [s.a, s.b].map((p) => ({ id: p.id, name: p.fullName, born: p.birthYear, nationality: p.nationality, handicaps: p.handicaps.map((h) => ({ label: `${h.list.committee.abbreviation || h.list.committee.country} ${h.status ?? h.value ?? ""} ${h.category}`.trim(), club: h.club, list: h.list.validFrom.toISOString().slice(0, 10) })) })),
     })) });
   }
