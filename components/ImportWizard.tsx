@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { CATEGORY_LABEL, displayName, formatHandicap } from "@/lib/text";
+import { fitMapping } from "@/lib/import/mapping-fit";
 
 type Cat = "GENERAL" | "MIXED" | "MEN" | "WOMEN" | "ARENA" | "MEN_ARENA" | "WOMEN_ARENA" | "AMATEUR" | "YOUTH";
 const CATS: Cat[] = ["GENERAL", "MIXED", "MEN", "WOMEN", "ARENA", "MEN_ARENA", "WOMEN_ARENA", "AMATEUR", "YOUTH"];
@@ -43,6 +44,7 @@ export default function ImportWizard({ fip, onUnauthorized }: { fip: FipOption[]
   const [file, setFile] = useState<File | null>(null);
   const [parsed, setParsed] = useState<Parsed | null>(null);
   const [mapping, setMapping] = useState<Mapping | null>(null);
+  const [fitNote, setFitNote] = useState<string | null>(null);
   const [committeeId, setCommitteeId] = useState<string>("new");
   const [newC, setNewC] = useState({ country: "", countryCode: "", abbreviation: "", name: "", website: "" });
   const [validFrom, setValidFrom] = useState("");
@@ -77,13 +79,23 @@ export default function ImportWizard({ fip, onUnauthorized }: { fip: FipOption[]
     setCommitteeId(id);
     setPreview(null);
     const c = p.committees.find((x) => String(x.id) === id);
-    setMapping(c?.mapping ?? p.guessed); // gespeicherte Zuordnung hat Vorrang
+    setFitNote(null);
+    if (!c?.mapping) { setMapping(p.guessed); return; }
+    // gespeicherte Zuordnung hat Vorrang, aber nur soweit die Spalten in dieser Datei vorkommen
+    const fit = fitMapping(c.mapping as never, p.headers, p.guessed as never);
+    if (!fit.ok) { setMapping(p.guessed); setFitNote("The saved mapping of this committee does not fit this file (name or handicap columns are missing), so the columns were guessed from the headings. Please check them."); return; }
+    setMapping(fit.mapping as Mapping);
+    if (fit.dropped.length || fit.added.length) setFitNote([
+      fit.dropped.length ? `Not in this file, so left out of the saved mapping: ${fit.dropped.join(", ")}.` : "",
+      fit.added.length ? `Added from this file's headings: ${fit.added.join(", ")}.` : "",
+      "Check the columns below; the new mapping is saved when you import.",
+    ].filter(Boolean).join(" "));
   }
 
   async function check() {
     const d = await call("parse");
     if (!d) return;
-    setParsed(d); setMapping(d.guessed); setPreview(null); setDone(false);
+    setParsed(d); setMapping(d.guessed); setFitNote(null); setPreview(null); setDone(false);
     setValidFrom(d.standDate ?? "");
     setCommitteeId("new");
   }
@@ -152,6 +164,7 @@ export default function ImportWizard({ fip, onUnauthorized }: { fip: FipOption[]
 
           <section>
             <h3 className="font-semibold">2. Columns <span className="font-normal text-slate-500">({parsed.rowCount} rows found)</span></h3>
+            {fitNote && <p role="status" className="mt-2 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">{fitNote}</p>}
             <div className="mt-2 flex gap-4 text-sm">
               <label><input type="radio" checked={mapping.nameMode === "full"} onChange={() => setM({ nameMode: "full" })} /> One name column</label>
               <label><input type="radio" checked={mapping.nameMode === "split"} onChange={() => setM({ nameMode: "split" })} /> Surname + given name</label>
