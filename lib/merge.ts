@@ -143,6 +143,24 @@ export async function splitPlayer(prisma: PrismaClient, args: { playerId: number
   });
 }
 
+/**
+ * Verschiebt ein einzelnes Handicap zwischen den beiden Spielern eines Prüfpaars (z. B. Vater/Sohn, deren Handicaps vertauscht zugeordnet wurden).
+ * Nur innerhalb des Paars; scheitert, wenn der Zielspieler in derselben Liste und Kategorie schon ein Handicap hat.
+ */
+export async function moveHandicapInPair(prisma: PrismaClient, args: { candidateId: number; handicapId: number; toPlayerId: number }) {
+  return prisma.$transaction(async (tx) => {
+    const c = await tx.duplicateCandidate.findUniqueOrThrow({ where: { id: args.candidateId } });
+    if (args.toPlayerId !== c.playerAId && args.toPlayerId !== c.playerBId) throw new Error("The target is not part of this pair.");
+    const h = await tx.handicap.findUnique({ where: { id: args.handicapId } });
+    if (!h || (h.playerId !== c.playerAId && h.playerId !== c.playerBId)) throw new Error("This handicap does not belong to the pair.");
+    if (h.playerId === args.toPlayerId) return { moved: 0 };
+    const clash = await tx.handicap.findFirst({ where: { playerId: args.toPlayerId, listId: h.listId, category: h.category } });
+    if (clash) throw new Error("The other player already has a handicap in the same list and category.");
+    await tx.handicap.update({ where: { id: h.id }, data: { playerId: args.toPlayerId } });
+    return { moved: 1 };
+  });
+}
+
 /** Macht eine Zusammenführung rückgängig: der entfernte Spieler wird neu angelegt, seine Handicaps wandern zurück. */
 export async function undoMerge(prisma: PrismaClient, logId: number) {
   return prisma.$transaction(async (tx) => {

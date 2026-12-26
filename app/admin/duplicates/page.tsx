@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Wordmark } from "@/components/Logo";
 import DuplicateActions, { ScanButton } from "@/components/DuplicateActions";
+import DuplicatePair, { type PairPlayer } from "@/components/DuplicatePair";
 import { adminEnabled, isAdmin } from "@/lib/admin-auth";
 import { fatherSonHints } from "@/lib/fatherson";
 import { prisma } from "@/lib/prisma";
@@ -39,22 +40,14 @@ export default async function DuplicatesPage() {
           <section key={c.id} className={`rounded-2xl border bg-white p-4 ${hints.length ? "border-amber-400" : "border-slate-200"}`}>
             {hints.length > 0 && <p className="mb-2 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900"><b>Possibly father and son:</b> {hints.join("; ")}. Probably two different people unless the data says otherwise.</p>}
             <p className="text-xs text-slate-500">{c.reason}</p>
-            <div className="mt-3 grid gap-4 sm:grid-cols-2">
-              {[c.playerA, c.playerB].map((p) => (
-                <div key={p.id}>
-                  <p className="font-semibold"><Link href={`/player/${p.id}`} className="hover:underline">{displayName(p.fullName)}</Link></p>
-                  <p className="text-sm text-slate-500">Born: {p.birthYear ?? "unknown"} · Nationality: {p.nationality ?? "unknown"}</p>
-                  <ul className="mt-2 space-y-1 text-sm">
-                    {p.handicaps.map((h) => (
-                      <li key={h.id}>
-                        <b>{h.list.committee.abbreviation || h.list.committee.country}</b> {formatHcp(h.value, h.status)}{CATEGORY_LABEL[h.category] ? ` ${CATEGORY_LABEL[h.category]}` : ""}
-                        <span className="text-slate-500"> · {h.club ?? "no club"} · list {h.list.validFrom.toISOString().slice(0, 10)}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ))}
-            </div>
+            <DuplicatePair candidateId={c.id} players={[c.playerA, c.playerB].map((p) => ({
+              id: p.id, name: displayName(p.fullName), born: String(p.birthYear ?? "unknown"), nationality: p.nationality ?? "unknown",
+              handicaps: p.handicaps.map((h) => ({
+                id: h.id,
+                label: `${h.list.committee.abbreviation || h.list.committee.country} ${formatHcp(h.value, h.status)}${CATEGORY_LABEL[h.category] ? ` ${CATEGORY_LABEL[h.category]}` : ""}`,
+                detail: `${h.club ?? "no club"} · list ${h.list.validFrom.toISOString().slice(0, 10)}`,
+              })),
+            })) as [PairPlayer, PairPlayer]} />
             <DuplicateActions id={c.id} />
           </section>
           );
