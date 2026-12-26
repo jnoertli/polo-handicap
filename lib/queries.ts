@@ -97,6 +97,7 @@ export async function getPlayerProfile(id: number) {
       club: hs.find((h) => h.club)?.club ?? null,
       validUntil: hs.find((h) => h.validUntil)?.validUntil ?? null,
       enabled: hs.find((h) => h.enabled !== null)?.enabled ?? null,
+      statusText: hs.find((h) => h.statusText)?.statusText ?? null,
       values: hs.map((h) => ({ category: h.category, value: h.value, status: h.status, temporary: h.temporary })),
       upcoming: upcoming && {
         validFrom: upcoming[0].list.validFrom,

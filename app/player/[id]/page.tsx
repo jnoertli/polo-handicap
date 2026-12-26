@@ -42,6 +42,7 @@ export default async function PlayerPage({ params }: { params: Promise<{ id: str
     note: c.note,
     validUntil: c.validUntil ? fmt(c.validUntil) : null,
     enabled: c.enabled,
+    statusText: c.statusText,
     upcoming: c.upcoming && {
       date: fmt(c.upcoming.validFrom),
       text: c.upcoming.values.map((v) => `${hv(v.value, v.status)}${CATEGORY_LABEL[v.category] ? " " + CATEGORY_LABEL[v.category] : ""}`).join(" · "),
@@ -125,6 +126,7 @@ export default async function PlayerPage({ params }: { params: Promise<{ id: str
                   {c.enabled ? "Eligible to play" : "Not eligible (expired)"}
                 </p>
               )}
+              {c.statusText && <p className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold ${/expired/i.test(c.statusText) ? "bg-amber-50 text-amber-900" : "bg-slate-100 text-slate-700"}`}>{c.statusText}</p>}
               {c.mainIsUpcoming && <p className="inline-block rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-900">Not yet in force</p>}
               {c.isTestData && <p className="inline-block rounded-full bg-red-50 px-2.5 py-0.5 text-xs font-semibold text-red-800">Test data</p>}
             </dl>

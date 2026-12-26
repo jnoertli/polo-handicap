@@ -96,6 +96,8 @@ model Handicap {
   enabled    Boolean?
   /// Club laut Liste, falls angegeben.
   club       String?
+  /// Statustext laut Liste (z. B. AAP: "Handicap expired"), unverändert und ohne Deutung.
+  statusText String?
   /// Laut Liste vorläufiges Handicap (z. B. Südafrika: Wert mit Zusatz „T“).
   temporary  Boolean          @default(false)
 

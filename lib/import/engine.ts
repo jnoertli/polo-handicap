@@ -17,6 +17,8 @@ export type Mapping = {
   birthColumn?: string;
   validUntilColumn?: string;
   enabledColumn?: string;
+  /** Spalte mit einem Statustext je Spieler (z. B. AAP „Handicap expired“); wird unverändert gespeichert und angezeigt. */
+  statusTextColumn?: string;
   /** Werte mit Zusatz „T“ (z. B. „-1T“) gelten als vorläufig und werden als solche gespeichert. */
   temporarySuffix?: boolean;
   /** Eine Namensspalte, aber „Nachname Vorname“ (z. B. Schweizer Liste). Der Nachname ist das erste Wort (plus Partikel wie Le, Van, Del). */
@@ -33,7 +35,7 @@ export function validateMapping(m: Mapping, headers: string[]): string[] {
   if (!m.handicaps.length) errs.push("Choose at least one handicap column.");
   const cats = m.handicaps.map((h) => h.category);
   if (new Set(cats).size !== cats.length) errs.push("Each category can only be used by one column.");
-  const cols = [m.nameColumn, m.lastNameColumn, m.firstNameColumn, m.clubColumn, m.nationalityColumn, m.birthColumn, m.validUntilColumn, m.enabledColumn, ...m.handicaps.map((h) => h.column)];
+  const cols = [m.nameColumn, m.lastNameColumn, m.firstNameColumn, m.clubColumn, m.nationalityColumn, m.birthColumn, m.validUntilColumn, m.enabledColumn, m.statusTextColumn, ...m.handicaps.map((h) => h.column)];
   for (const c of cols) if (!has(c)) errs.push(`Column "${c}" does not exist in this file.`);
   return errs;
 }
@@ -71,6 +73,7 @@ export function guessMapping(headers: string[]): Mapping {
     birthColumn: find(/(birth|geburt|nacimiento|nascita|nato)/i),
     validUntilColumn: find(/(bis|until|valid to|vencim|scadenza)/i),
     enabledColumn: find(/(habilitad|enabled|eligible|aktiv|active)/i),
+    statusTextColumn: find(/^(handicap )?status( text)?$/i),
   };
   // "Name" gefolgt von einer unbenannten Spalte: Vorname und Nachname stehen getrennt
   const fi = full ? headers.indexOf(full) : -1;
@@ -100,6 +103,7 @@ export type Row = {
   club: string | null;
   validUntil: string | null;
   enabled: boolean | null;
+  statusText: string | null;
   handicaps: { category: HandicapCategory; value: number | null; status?: string; temporary?: boolean }[];
 };
 
@@ -174,6 +178,7 @@ export function buildRows(t: Table, m: Mapping): Built {
     const enRaw = get(r, m.enabledColumn);
     const enabled = parseBool(enRaw);
     if (enabled === undefined) notes.push({ line, name: full, text: `"${enRaw}" not understood as yes/no, ignored.` });
+    const statusText = get(r, m.statusTextColumn).trim().slice(0, 200) || null;
     const clubRaw = get(r, m.clubColumn).trim();
 
     const key = nameKeyParts(first, last);
@@ -203,6 +208,7 @@ export function buildRows(t: Table, m: Mapping): Built {
       club,
       validUntil,
       enabled: enabled === undefined ? null : enabled,
+      statusText,
       handicaps,
     });
   });
@@ -351,7 +357,7 @@ export async function saveList(
           pending.push({
             playerId, listId: list.id, value: h.value, status: h.status ?? null, category: h.category, temporary: !!h.temporary,
             validUntil: r.validUntil ? new Date(r.validUntil + "T00:00:00Z") : null,
-            enabled: r.enabled, club: r.club,
+            enabled: r.enabled, club: r.club, statusText: r.statusText,
           });
         }
         handicaps += r.handicaps.length;

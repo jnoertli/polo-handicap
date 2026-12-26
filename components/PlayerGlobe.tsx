@@ -17,6 +17,7 @@ export type CountryDetail = {
   note: string | null;
   validUntil: string | null;
   enabled: boolean | null;
+  statusText: string | null;
   upcoming: { date: string; text: string; note: string | null } | null;
   notInForce: boolean;
   isTestData: boolean;
@@ -53,6 +54,7 @@ export default function PlayerGlobe({ markers, details }: { markers: (GlobeMarke
           </dl>
           <div className="mt-2 flex flex-wrap gap-1.5 text-xs font-semibold">
             {d.enabled !== null && <span className={`rounded-full px-2.5 py-0.5 ${d.enabled ? "bg-emerald-50 text-emerald-800" : "bg-slate-100 text-slate-600"}`}>{d.enabled ? "Eligible to play" : "Not eligible (expired)"}</span>}
+            {d.statusText && <span className={`rounded-full px-2.5 py-0.5 ${/expired/i.test(d.statusText) ? "bg-amber-50 text-amber-900" : "bg-slate-100 text-slate-700"}`}>{d.statusText}</span>}
             {d.notInForce && <span className="rounded-full bg-amber-50 px-2.5 py-0.5 text-amber-900">Not yet in force</span>}
             {d.isTestData && <span className="rounded-full bg-red-50 px-2.5 py-0.5 text-red-800">Test data</span>}
           </div>

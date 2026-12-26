@@ -11,7 +11,7 @@ type Mapping = {
   temporarySuffix?: boolean;
   surnameFirst?: boolean;
   statusCodes?: string[];
-  clubColumn?: string; nationalityColumn?: string; birthColumn?: string; validUntilColumn?: string; enabledColumn?: string;
+  clubColumn?: string; nationalityColumn?: string; birthColumn?: string; validUntilColumn?: string; enabledColumn?: string; statusTextColumn?: string;
 };
 type Committee = { id: number; country: string; countryCode: string; abbreviation: string; name: string; mapping: Mapping | null };
 type Parsed = { fromDocument: boolean; sourceFile: string; headers: string[]; sample: string[][]; rowCount: number; standDate: string | null; guessed: Mapping; committees: Committee[] };
@@ -171,6 +171,7 @@ export default function ImportWizard({ fip, onUnauthorized }: { fip: FipOption[]
               <ColSelect label="Birth date / year" value={mapping.birthColumn} headers={parsed.headers} onChange={(v) => setM({ birthColumn: v })} />
               <ColSelect label="Valid until" value={mapping.validUntilColumn} headers={parsed.headers} onChange={(v) => setM({ validUntilColumn: v })} />
               <ColSelect label="Eligible (yes/no)" value={mapping.enabledColumn} headers={parsed.headers} onChange={(v) => setM({ enabledColumn: v })} />
+              <ColSelect label="Handicap status (text)" value={mapping.statusTextColumn} headers={parsed.headers} onChange={(v) => setM({ statusTextColumn: v })} />
             </div>
 
             <h4 className="mt-5 text-sm font-medium">Handicap columns *</h4>
