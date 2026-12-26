@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Wordmark } from "@/components/Logo";
 import DuplicateActions, { ScanButton } from "@/components/DuplicateActions";
+import SafeMerge from "@/components/SafeMerge";
 import DuplicatePair, { type PairPlayer } from "@/components/DuplicatePair";
 import { adminEnabled, isAdmin } from "@/lib/admin-auth";
 import { fatherSonHints } from "@/lib/fatherson";
@@ -32,6 +33,7 @@ export default async function DuplicatesPage() {
       <h1 className="mt-8 text-2xl font-semibold">Review duplicates</h1>
       <p className="mt-1 text-sm text-slate-600"><Link href="/admin" className="underline">← Import</Link> · Entries with similar names are never merged automatically, and there is no bulk merge: the same name is not enough (father and son often share a name). Decide each pair, using club, country and handicaps.</p>
       <ScanButton />
+      <SafeMerge />
       {cands.length === 0 && <p className="mt-6 rounded-xl bg-emerald-50 p-4 text-emerald-900">Nothing to review.</p>}
       <div className="mt-6 space-y-6">
         {cands.map((c) => {
