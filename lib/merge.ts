@@ -161,6 +161,17 @@ export async function moveHandicapInPair(prisma: PrismaClient, args: { candidate
   });
 }
 
+/** Löscht ein einzelnes Handicap eines der beiden Spieler eines Prüfpaars (unwiderruflich; Liste und Spieler bleiben). */
+export async function deleteHandicapInPair(prisma: PrismaClient, args: { candidateId: number; handicapId: number }) {
+  return prisma.$transaction(async (tx) => {
+    const c = await tx.duplicateCandidate.findUniqueOrThrow({ where: { id: args.candidateId } });
+    const h = await tx.handicap.findUnique({ where: { id: args.handicapId } });
+    if (!h || (h.playerId !== c.playerAId && h.playerId !== c.playerBId)) throw new Error("This handicap does not belong to the pair.");
+    await tx.handicap.delete({ where: { id: h.id } });
+    return { deleted: 1 };
+  });
+}
+
 /** Macht eine Zusammenführung rückgängig: der entfernte Spieler wird neu angelegt, seine Handicaps wandern zurück. */
 export async function undoMerge(prisma: PrismaClient, logId: number) {
   return prisma.$transaction(async (tx) => {
