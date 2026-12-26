@@ -67,7 +67,7 @@ async function runScraper(s: { id: number; fipName: string; dataHash: string | n
     let c = committees.find((x) => x.importMapping) ?? (committees.length === 1 ? committees[0] : undefined);
     if (!c && committees.length > 1) return { fipName: s.fipName, status: "error", detail: "several committees for this country, none with a saved mapping" };
     if (!c) c = await prisma.committee.create({ data: { ...sc.committee, importMapping: sc.mapping as unknown as Prisma.InputJsonValue } });
-    else if (!c.importMapping) c = await prisma.committee.update({ where: { id: c.id }, data: { importMapping: sc.mapping as unknown as Prisma.InputJsonValue } });
+    else if (!c.importMapping || (sc.mappingFromScraper && JSON.stringify(c.importMapping) !== JSON.stringify(sc.mapping))) c = await prisma.committee.update({ where: { id: c.id }, data: { importMapping: sc.mapping as unknown as Prisma.InputJsonValue } });
     const latest = await prisma.handicapList.findFirst({ where: { committeeId: c.id }, orderBy: { validFrom: "desc" } });
     if (latest && hash === s.dataHash) return { fipName: s.fipName, status: "unchanged", detail: `scraped ${r.players} players` };
 

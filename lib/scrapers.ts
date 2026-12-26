@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import * as cheerio from "cheerio";
 import type { Mapping } from "@/lib/import/engine";
+import { countryToEnglish } from "@/lib/country-names-es";
 
 /**
  * Abruf-Parser für Webseiten mit öffentlicher Spielerliste. Sie liefern eine CSV mit genau den Spaltennamen, die beim
@@ -8,7 +9,7 @@ import type { Mapping } from "@/lib/import/engine";
  */
 export type Scraped = { csv: string; fileName: string; sourceUrl: string; players: number; /** Gültig ab (YYYY-MM-DD), wenn die Quelle es nennt */ validFrom?: string; note?: string };
 export type CommitteeDefaults = { country: string; countryCode: string; abbreviation: string; name: string; website: string };
-export type Scraper = { fipName: string; committee: CommitteeDefaults; mapping: Mapping; run: () => Promise<Scraped> };
+export type Scraper = { fipName: string; committee: CommitteeDefaults; mapping: Mapping; run: () => Promise<Scraped>; /** true: Die Zuordnung des Parsers ersetzt die beim Komitee gespeicherte (Parser und Spalten gehören zusammen). */ mappingFromScraper?: boolean };
 
 const UA = "HandicAPP-scraper (public handicap list, weekly check)";
 const q = (s: string | number | null | undefined) => {
@@ -45,9 +46,11 @@ const argentina: Scraper = {
   fipName: "Asociacion Argentina de Polo",
   committee: { country: "Argentina", countryCode: "AR", abbreviation: "AAP", name: "Asociación Argentina de Polo", website: "https://www.aapolo.com" },
   mapping: {
-    nameMode: "full", nameColumn: "Name", clubColumn: "Club", nationalityColumn: "Nationality", birthColumn: "Birth year", validUntilColumn: "Valid until", enabledColumn: "Eligible",
-    handicaps: [{ column: "HCP General", category: "GENERAL" }, { column: "HCP Femenino", category: "WOMEN" }, { column: "HCP Amateur", category: "AMATEUR" }, { column: "HCP Juvenil", category: "YOUTH" }],
+    nameMode: "full", nameColumn: "Name", clubColumn: "Club", nationalityColumn: "Nationality", birthColumn: "Birthdate", validUntilColumn: "Valid until", enabledColumn: "Eligible", temporarySuffix: true,
+    handicaps: [{ column: "HCP General", category: "GENERAL" }, { column: "HCP Women", category: "WOMEN" }, { column: "HCP Amateur", category: "AMATEUR" }, { column: "HCP Youth", category: "YOUTH" }],
   },
+  /** Der Parser liefert immer genau diese Spalten; deshalb gilt seine Zuordnung, auch wenn beim Import von Hand eine andere gespeichert wurde. */
+  mappingFromScraper: true,
   async run() {
     const base = "https://www.aapolo.com";
     const first = await fetch(`${base}/jugadores`, { headers: { "user-agent": UA }, signal: AbortSignal.timeout(30_000) });
@@ -75,11 +78,11 @@ const argentina: Scraper = {
       if (seen.has(p.id) || /^INFORMACION AAP$/i.test(p.nombre)) continue; // Platzhalter-Konto der Quelle
       seen.add(p.id);
       const h = (t: string) => p.handicaps.find((x) => x.tipo_handicap === t)?.nro_handicap ?? "";
-      rows.push([p.nombre, p.nombre_pais, p.fec_nacimiento?.slice(0, 4) ?? "", p.nombre_club, h("General"), h("Femenino"), h("Amateur"), h("Juvenil"), p.fec_hasta, p.habilitado ? "Yes" : "No"]);
+      rows.push([p.nombre, p.fec_nacimiento?.slice(0, 10) ?? "", countryToEnglish(p.nombre_pais), p.nombre_club, h("General"), h("Femenino"), h("Amateur"), h("Juvenil"), p.fec_hasta, p.habilitado ? "Yes" : "No"]);
     }
     rows.sort((a, b) => String(a[0]).localeCompare(String(b[0])));
     if (rows.length < 1000) throw new Error(`Only ${rows.length} players found; source layout may have changed.`);
-    return { csv: toCsv(["Name", "Nationality", "Birth year", "Club", "HCP General", "HCP Femenino", "HCP Amateur", "HCP Juvenil", "Valid until", "Eligible"], rows), fileName: "AAP_jugadores.csv", sourceUrl: `${base}/jugadores`, players: rows.length };
+    return { csv: toCsv(["Name", "Birthdate", "Nationality", "Club", "HCP General", "HCP Women", "HCP Amateur", "HCP Youth", "Valid until", "Eligible"], rows), fileName: "AAP_jugadores.csv", sourceUrl: `${base}/jugadores`, players: rows.length };
   },
 };
 
