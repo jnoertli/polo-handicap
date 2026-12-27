@@ -18,7 +18,8 @@ export type CountryDetail = {
   validUntil: string | null;
   enabled: boolean | null;
   statusText: string | null;
-  upcoming: { date: string; text: string; note: string | null } | null;
+  year: string;
+  upcoming: { year: string; date: string; text: string; note: string | null } | null;
   notInForce: boolean;
   isTestData: boolean;
 };
@@ -34,6 +35,7 @@ export default function PlayerGlobe({ markers, details }: { markers: (GlobeMarke
         <Modal label={d.title} onClose={() => setOpenId(null)}>
           <h2 className="text-lg font-bold">{d.title}</h2>
           <p className="text-sm text-slate-500">{d.committeeName}</p>
+          <span className={`mt-1 inline-block rounded-full px-2 py-0.5 text-xs font-bold ${d.notInForce ? "bg-amber-100 text-amber-900" : "bg-slate-900 text-white"}`}>{d.year}{d.notInForce ? " · announced" : ""}</span>
           <div className="mt-3 space-y-0.5">
             {d.values.map((v) => (
               <p key={v.label} className="leading-tight">
@@ -60,7 +62,7 @@ export default function PlayerGlobe({ markers, details }: { markers: (GlobeMarke
           </div>
           {d.upcoming && (
             <div className="mt-4 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
-              <p className="font-semibold">From {d.upcoming.date}: {d.upcoming.text}</p>
+              <p className="font-semibold"><span className="mr-1.5 rounded-full bg-amber-200 px-2 py-0.5 text-xs font-bold">{d.upcoming.year} · announced</span>From {d.upcoming.date}: {d.upcoming.text}</p>
               {d.upcoming.note && <p className="mt-0.5">{d.upcoming.note}</p>}
             </div>
           )}

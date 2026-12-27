@@ -37,6 +37,7 @@ export default async function PlayerPage({ params }: { params: Promise<{ id: str
     values: c.values.map((v) => ({ label: [CATEGORY_LABEL[v.category], v.temporary ? "temporary" : ""].filter(Boolean).join(" · "), value: hv(v.value, v.status) })),
     club: c.club,
     listDate: fmt(c.validFrom),
+    year: String(c.validFrom.getUTCFullYear()),
     listDateLabel: c.mainIsUpcoming ? "Valid from" : "List as of",
     sourceFile: c.sourceFile,
     note: c.note,
@@ -45,6 +46,7 @@ export default async function PlayerPage({ params }: { params: Promise<{ id: str
     statusText: c.statusText,
     upcoming: c.upcoming && {
       date: fmt(c.upcoming.validFrom),
+      year: String(c.upcoming.validFrom.getUTCFullYear()),
       text: c.upcoming.values.map((v) => `${hv(v.value, v.status)}${CATEGORY_LABEL[v.category] ? " " + CATEGORY_LABEL[v.category] : ""}`).join(" · "),
       note: c.upcoming.note,
     },
@@ -106,6 +108,7 @@ export default async function PlayerPage({ params }: { params: Promise<{ id: str
               <div>
                 <h2 className="text-lg font-bold">{flag(c.committee.countryCode)} {c.committee.abbreviation || c.committee.country}</h2>
                 <p className="text-sm text-slate-500">{c.committee.name}</p>
+                <span className={`mt-1 inline-block rounded-full px-2 py-0.5 text-xs font-bold ${c.mainIsUpcoming ? "bg-amber-100 text-amber-900" : "bg-slate-900 text-white"}`}>{c.validFrom.getUTCFullYear()}{c.mainIsUpcoming ? " · announced" : ""}</span>
               </div>
               <div className="text-right">
                 {c.values.map((v) => (
@@ -133,6 +136,7 @@ export default async function PlayerPage({ params }: { params: Promise<{ id: str
             {c.upcoming && (
               <div className="mt-4 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
                 <p className="font-semibold">
+                  <span className="mr-1.5 rounded-full bg-amber-200 px-2 py-0.5 text-xs font-bold">{c.upcoming.validFrom.getUTCFullYear()} · announced</span>
                   From {fmt(c.upcoming.validFrom)}:{" "}
                   {c.upcoming.values.map((v) => `${hv(v.value, v.status)}${CATEGORY_LABEL[v.category] ? " " + CATEGORY_LABEL[v.category] : ""}`).join(" · ")}
                 </p>
