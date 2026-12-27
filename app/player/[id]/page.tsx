@@ -120,7 +120,7 @@ export default async function PlayerPage({ params }: { params: Promise<{ id: str
           <article key={c.committee.id} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
             <div className="flex items-start justify-between gap-4">
               <div>
-                <h2 className="text-lg font-bold">{flag(c.committee.countryCode)} {c.committee.abbreviation || c.committee.country}</h2>
+                <h2 className="text-lg font-bold"><Link href={`/committee/${c.committee.id}`} className="hover:underline">{flag(c.committee.countryCode)} {c.committee.abbreviation || c.committee.country}</Link></h2>
                 <p className="text-sm text-slate-500">{c.committee.name}</p>
                 <span className={`mt-1 inline-block rounded-full px-2 py-0.5 text-xs font-bold ${c.mainIsUpcoming ? "bg-amber-100 text-amber-900" : "bg-slate-900 text-white"}`}>{c.validFrom.getUTCFullYear()}{c.mainIsUpcoming ? " · announced" : ""}</span>
               </div>
@@ -141,7 +141,7 @@ export default async function PlayerPage({ params }: { params: Promise<{ id: str
               </div>
             </div>
             <dl className="mt-4 space-y-1 text-sm">
-              {c.club && <div><dt className="inline text-slate-500">Club: </dt><dd className="inline font-medium">{c.club}</dd></div>}
+              {c.club && <div><dt className="inline text-slate-500">Club: </dt><dd className="inline font-medium">{authed ? <Link href={`/committee/${c.committee.id}?club=${encodeURIComponent(c.club)}`} className="hover:underline">{c.club}</Link> : c.club}</dd></div>}
               <div><dt className="inline text-slate-500">{c.mainIsUpcoming ? "Valid from: " : "List as of: "}</dt><dd className="inline">{fmt(c.validFrom)}</dd></div>
               {c.note && <p className="text-slate-600">{c.note}</p>}
               {c.validUntil && <div><dt className="inline text-slate-500">{validUntilLabel(c.committee.countryCode)}: </dt><dd className="inline">{fmt(c.validUntil)}</dd></div>}

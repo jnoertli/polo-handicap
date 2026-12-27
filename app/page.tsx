@@ -53,11 +53,14 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ t
               </p>
               <ul className="flex flex-wrap justify-center gap-2">
                 {stats.committees.map((c) => (
-                  <li key={c.id} title={c.name} className="rounded-full border border-slate-200 bg-white px-4 py-1.5 font-medium text-slate-900">
-                    {flag(c.countryCode)} {c.abbreviation || c.name}
+                  <li key={c.id}>
+                    <Link href={`/committee/${c.id}`} title={c.name} className="block rounded-full border border-slate-200 bg-white px-4 py-1.5 font-medium text-slate-900 hover:border-brand">
+                      {flag(c.countryCode)} {c.abbreviation || c.name}
+                    </Link>
                   </li>
                 ))}
               </ul>
+              <Link href="/committees" className="text-sm text-brand-dark underline">Browse by country, club and handicap</Link>
             </div>
           )}
         </>
