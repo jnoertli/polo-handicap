@@ -19,6 +19,12 @@ export async function resolveCandidate(prisma: PrismaClient, id: number, action:
       const snap = (p: typeof a) => ({ firstName: p.firstName, lastName: p.lastName, fullName: p.fullName, searchName: p.searchName, nameKey: p.nameKey, birthYear: p.birthYear, nationality: p.nationality, needsReview: p.needsReview });
       await tx.mergeLog.create({ data: { keptPlayerId: a.id, removed: snap(b), kept: snap(a), handicapIds: hb.map((x) => x.id) } });
       await tx.handicap.updateMany({ where: { playerId: b.id }, data: { playerId: a.id } });
+      // Folgen von B auf A übertragen (Doppelte entfallen; Stand neu gemeldet, damit nichts doppelt gemailt wird)
+      const fa = new Set((await tx.playerFollow.findMany({ where: { playerId: a.id }, select: { userId: true } })).map((f) => f.userId));
+      for (const f of await tx.playerFollow.findMany({ where: { playerId: b.id } })) {
+        if (fa.has(f.userId)) await tx.playerFollow.delete({ where: { id: f.id } });
+        else await tx.playerFollow.update({ where: { id: f.id }, data: { playerId: a.id, reported: {} } });
+      }
       await tx.player.update({
         where: { id: a.id },
         data: {

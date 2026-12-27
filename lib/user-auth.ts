@@ -15,6 +15,12 @@ function secret(): string | null {
 export const userAuthEnabled = () => secret() !== null;
 
 const sign = (payload: string) => createHmac("sha256", secret() ?? "").update("handicapp-user:" + payload).digest("hex");
+/** Signiertes Token für Links ohne Login (z. B. Abmelden von Mails). */
+export const signToken = (purpose: string, id: number) => `${id}.${createHmac("sha256", secret() ?? "").update(`handicapp-${purpose}:${id}`).digest("hex")}`;
+export function verifyToken(purpose: string, token: string): number | null {
+  const id = Number(token.split(".")[0]);
+  return Number.isInteger(id) && id > 0 && secret() !== null && safeEqual(token, signToken(purpose, id)) ? id : null;
+}
 function safeEqual(a: string, b: string) {
   const x = Buffer.from(a), y = Buffer.from(b);
   return x.length === y.length && timingSafeEqual(x, y);

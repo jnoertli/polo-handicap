@@ -19,6 +19,7 @@ export default function Privacy() {
 
       <h2>2. Account and profile</h2>
       <p>If you register, we store your email address and a protected form of your password (we cannot read the password). If you create a profile, we also store what you enter: name, whether you are a player or another role, the countries you are active in, team, short text, contact details and, optionally, your phone number. Your email address is never shown to others.</p>
+      <p>If you follow players, we store which players you follow. Only if you switch on “Email me when these change” do we send you a summary email (at most one per day) about those players, to your account address. You can switch it off any time on the Following page or with the link in each email.</p>
       <ul>
         <li>Your profile, including the optional phone number and contact details, is visible to other logged-in members. It is not visible without logging in.</li>
         <li>You can hide your profile from the member directory at any time.</li>

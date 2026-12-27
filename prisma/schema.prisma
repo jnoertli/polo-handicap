@@ -56,6 +56,7 @@ model Player {
   handicaps   Handicap[]
   candidatesA DuplicateCandidate[] @relation("CandA")
   candidatesB DuplicateCandidate[] @relation("CandB")
+  follows     PlayerFollow[]
 
   @@index([searchName])
   @@index([nameKey])
@@ -211,6 +212,24 @@ model User {
   createdAt    DateTime @default(now())
   profile      Profile?
   resets       PasswordReset[]
+  /// E-Mail-Zusammenfassung zu gefolgten Spielern (nur mit Zustimmung, Standard aus)
+  notifyChanges Boolean  @default(false)
+  lastDigestAt  DateTime?
+  follows      PlayerFollow[]
+}
+
+/// Ein Nutzer folgt einem Spieler; reported = zuletzt gemeldeter Stand ("Komitee|Kategorie" -> Wert), Grundlage für Änderungs-Mails
+model PlayerFollow {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  playerId  Int
+  player    Player   @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  reported  Json     @default("{}")
+  createdAt DateTime @default(now())
+
+  @@unique([userId, playerId])
+  @@index([playerId])
 }
 
 /// Einmal-Link zum Zurücksetzen des Passworts; gespeichert wird nur der SHA-256 des Tokens, gültig 60 Minuten

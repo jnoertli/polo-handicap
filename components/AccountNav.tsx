@@ -11,6 +11,7 @@ export default async function AccountNav({ next = "/" }: { next?: string }) {
       {user ? (
         <>
           <Link href="/members" className="text-slate-700 hover:text-brand-dark">Members</Link>
+          <Link href="/following" className="text-slate-700 hover:text-brand-dark">Following</Link>
           <Link href="/me" className="text-slate-700 hover:text-brand-dark">My profile</Link>
           <LogoutButton />
         </>

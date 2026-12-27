@@ -1,3 +1,5 @@
+import FollowButton from "@/components/FollowButton";
+import { prisma } from "@/lib/prisma";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -24,7 +26,9 @@ export default async function PlayerPage({ params }: { params: Promise<{ id: str
   const profile = await getPlayerProfile(num);
   if (!profile) notFound();
   const { player, cards } = profile;
-  const authed = !!(await getUser());
+  const viewer = await getUser();
+  const authed = !!viewer;
+  const following = viewer ? !!(await prisma.playerFollow.findUnique({ where: { userId_playerId: { userId: viewer.id, playerId: player.id } }, select: { id: true } })) : false;
   const hv = (n: number | null, status?: string | null) => (authed ? formatHcp(n, status) : "🔒");
 
   // Unterschiede transparent machen: gleiche Kategorie, verschiedene Werte in verschiedenen Ländern.
@@ -73,6 +77,7 @@ export default async function PlayerPage({ params }: { params: Promise<{ id: str
 
       <section className="mt-10 text-center">
         <h1 className="text-3xl font-semibold">{displayName(player.fullName)}</h1>
+        {authed && <div className="mt-2"><FollowButton playerId={player.id} initial={following} /></div>}
         {player.nationality && <p className="mt-1 text-slate-500">{player.nationality}</p>}
         {!authed && (
           <p className="mx-auto mt-4 max-w-md rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900">
