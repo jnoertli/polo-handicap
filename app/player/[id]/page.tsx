@@ -1,3 +1,5 @@
+import ShareCard from "@/components/ShareCard";
+import type { Metadata } from "next";
 import FollowButton from "@/components/FollowButton";
 import { prisma } from "@/lib/prisma";
 import Image from "next/image";
@@ -18,6 +20,14 @@ export const dynamic = "force-dynamic";
 
 const fmt = (d: Date) =>
   d.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" });
+
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  const num = Number((await params).id);
+  const p = Number.isInteger(num) ? await prisma.player.findUnique({ where: { id: num }, select: { fullName: true } }) : null;
+  if (!p) return {};
+  const name = displayName(p.fullName);
+  return { title: `${name} – HandicAPP`, description: `Official polo handicaps of ${name}, by country.`, openGraph: { title: `${name} – HandicAPP`, description: `Official polo handicaps of ${name}, by country.` } };
+}
 
 export default async function PlayerPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -77,7 +87,7 @@ export default async function PlayerPage({ params }: { params: Promise<{ id: str
 
       <section className="mt-10 text-center">
         <h1 className="text-3xl font-semibold">{displayName(player.fullName)}</h1>
-        {authed && <div className="mt-2"><FollowButton playerId={player.id} initial={following} /></div>}
+        {authed && <div className="mt-2 flex flex-wrap items-center justify-center gap-2"><FollowButton playerId={player.id} initial={following} /><ShareCard playerId={player.id} name={displayName(player.fullName)} /></div>}
         {player.nationality && <p className="mt-1 text-slate-500">{player.nationality}</p>}
         {!authed && (
           <p className="mx-auto mt-4 max-w-md rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900">
