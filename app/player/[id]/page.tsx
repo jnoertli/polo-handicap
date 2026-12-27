@@ -8,6 +8,7 @@ import AccountNav from "@/components/AccountNav";
 import { getPlayerProfile } from "@/lib/queries";
 import { getUser } from "@/lib/user-auth";
 import { CATEGORY_LABEL, displayName, flag, formatHcp } from "@/lib/text";
+import { validUntilLabel } from "@/lib/countries";
 
 export const dynamic = "force-dynamic";
 
@@ -38,6 +39,7 @@ export default async function PlayerPage({ params }: { params: Promise<{ id: str
     club: c.club,
     listDate: fmt(c.validFrom),
     year: String(c.validFrom.getUTCFullYear()),
+    validUntilLabel: validUntilLabel(c.committee.countryCode),
     listDateLabel: c.mainIsUpcoming ? "Valid from" : "List as of",
     sourceFile: c.sourceFile,
     note: c.note,
@@ -123,7 +125,7 @@ export default async function PlayerPage({ params }: { params: Promise<{ id: str
               {c.club && <div><dt className="inline text-slate-500">Club: </dt><dd className="inline font-medium">{c.club}</dd></div>}
               <div><dt className="inline text-slate-500">{c.mainIsUpcoming ? "Valid from: " : "List as of: "}</dt><dd className="inline">{fmt(c.validFrom)}</dd></div>
               {c.note && <p className="text-slate-600">{c.note}</p>}
-              {c.validUntil && <div><dt className="inline text-slate-500">Valid until: </dt><dd className="inline">{fmt(c.validUntil)}</dd></div>}
+              {c.validUntil && <div><dt className="inline text-slate-500">{validUntilLabel(c.committee.countryCode)}: </dt><dd className="inline">{fmt(c.validUntil)}</dd></div>}
               {c.enabled !== null && (
                 <p className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold ${c.enabled ? "bg-emerald-50 text-emerald-800" : "bg-slate-100 text-slate-600"}`}>
                   {c.enabled ? "Eligible to play" : "Not eligible (expired)"}

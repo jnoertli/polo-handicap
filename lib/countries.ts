@@ -215,3 +215,7 @@ export const PROFILE_COUNTRY_CODES: string[] = [...new Set([...Object.keys(COUNT
 export function countryName(code: string): string {
   try { return new Intl.DisplayNames(["en"], { type: "region" }).of(code) ?? code; } catch { return code; }
 }
+
+/** Beschriftung des Datums „Valid until“ je Land, wo es nicht das Handicap betrifft (ZA: Ablauf der Mitgliedschaft). */
+export const VALID_UNTIL_LABEL: Record<string, string> = { ZA: "Membership until" };
+export const validUntilLabel = (countryCode: string | null | undefined) => (countryCode && VALID_UNTIL_LABEL[countryCode]) || "Valid until";

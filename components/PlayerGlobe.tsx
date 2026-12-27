@@ -19,6 +19,7 @@ export type CountryDetail = {
   enabled: boolean | null;
   statusText: string | null;
   year: string;
+  validUntilLabel: string;
   upcoming: { year: string; date: string; text: string; note: string | null } | null;
   notInForce: boolean;
   isTestData: boolean;
@@ -49,7 +50,7 @@ export default function PlayerGlobe({ markers, details }: { markers: (GlobeMarke
             <div><dt className="inline text-slate-500">{d.listDateLabel}: </dt><dd className="inline">{d.listDate}</dd></div>
             <div><dt className="inline text-slate-500">Source: </dt><dd className="inline break-all">{d.sourceFile}</dd></div>
             {d.note && <p className="text-slate-600">{d.note}</p>}
-            {d.validUntil && <div><dt className="inline text-slate-500">Valid until: </dt><dd className="inline">{d.validUntil}</dd></div>}
+            {d.validUntil && <div><dt className="inline text-slate-500">{d.validUntilLabel}: </dt><dd className="inline">{d.validUntil}</dd></div>}
             {site && (
               <div><dt className="inline text-slate-500">Committee website: </dt><dd className="inline"><a href={site} target="_blank" rel="noopener noreferrer nofollow" className="break-all text-brand-dark underline">{site.replace(/^https?:\/\/(www\.)?/i, "").replace(/\/$/, "")}</a></dd></div>
             )}
