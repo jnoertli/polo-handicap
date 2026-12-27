@@ -58,8 +58,10 @@ async function readGrid(data: Buffer, filename: string): Promise<string[][]> {
 export async function readTable(data: Buffer, filename: string): Promise<Table> {
   const grid = await readGrid(data, filename);
   // Kopfzeile: erste Zeile (unter den ersten 15) mit mindestens 3 gefüllten Zellen
-  const headerIdx = grid.slice(0, 15).findIndex((r) => r.filter((c) => c && c.trim() !== "").length >= 3);
-  if (headerIdx < 0) throw new Error("No header row found (a row with at least 3 column titles).");
+  const filled = (r: string[]) => r.filter((c) => c && c.trim() !== "").length;
+  let headerIdx = grid.slice(0, 15).findIndex((r) => filled(r) >= 3);
+  if (headerIdx < 0) headerIdx = grid.slice(0, 15).findIndex((r) => filled(r) >= 2); // Listen mit nur Name + Handicap
+  if (headerIdx < 0) throw new Error("No header row found (a row with at least 2 column titles).");
   const width = Math.max(...grid.map((r) => r.length));
   const headers = Array.from({ length: width }, (_, i) => (grid[headerIdx][i] ?? "").trim());
   const seen = new Map<string, number>();
