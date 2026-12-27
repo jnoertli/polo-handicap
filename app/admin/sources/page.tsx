@@ -44,36 +44,36 @@ export default async function SourcesPage() {
   const order = { missing: 0, stale: 1, ok: 2 } as const;
   rows.sort((a, b) => order[a.state] - order[b.state] || a.e.rank - b.e.rank || a.e.countryName.localeCompare(b.e.countryName));
 
-  const badge = { ok: "bg-emerald-50 text-emerald-800", stale: "bg-amber-50 text-amber-900", missing: "bg-slate-100 text-slate-600" } as const;
+  const badge = { ok: "border border-black bg-white text-black", stale: "border border-brand bg-white text-black", missing: "bg-white text-black" } as const;
   const label = { ok: "Up to date", stale: "Older than 1 year", missing: "No list yet" } as const;
 
   return (
     <main className="mx-auto max-w-4xl px-4 pb-16 pt-6">
       <Link href="/" className="text-2xl"><Wordmark /></Link>
       <h1 className="mt-8 text-2xl font-semibold">Sources and coverage</h1>
-      <p className="mt-1 text-sm text-slate-600"><Link href="/admin" className="underline">← Import</Link> · One entry per FIP member. Shows what we already have and how each list can be obtained.</p>
+      <p className="mt-1 text-sm text-black"><Link href="/admin" className="underline">← Import</Link> · One entry per FIP member. Shows what we already have and how each list can be obtained.</p>
       <p className="mt-4 text-sm"><b>{ok}</b> up to date · <b>{stale}</b> older than a year · <b>{missing}</b> without a list (of {rows.length} entries)</p>
 
-      <div className="mt-4 rounded-2xl border border-slate-200 bg-white p-4 text-sm">
+      <div className="mt-4 rounded-2xl border border-black bg-white p-4 text-sm">
         <p className="font-semibold">Automatic check</p>
-        <p className="mt-1 text-slate-600">Sources of type “Public web page” or “File at a fixed link” with a link are fetched once a week and compared with the last version. A change only sets a flag below; nothing is imported automatically. Sources with {rows.filter((r) => r.src?.changeDetectedAt).length} change(s) flagged.</p>
+        <p className="mt-1 text-black">Sources of type “Public web page” or “File at a fixed link” with a link are fetched once a week and compared with the last version. A change only sets a flag below; nothing is imported automatically. Sources with {rows.filter((r) => r.src?.changeDetectedAt).length} change(s) flagged.</p>
         <CheckNowButton />
       </div>
 
       <div className="mt-6 space-y-4">
         {rows.map(({ e, src, latest, players, state }) => (
-          <section key={e.id} className="rounded-2xl border border-slate-200 bg-white p-4">
+          <section key={e.id} className="rounded-2xl border border-black bg-white p-4">
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div>
-                <p className="font-semibold">{flag(e.countryCode)} {e.countryName} <span className="font-normal text-slate-500">· {e.short || e.name}</span></p>
-                <p className="text-sm text-slate-500">{e.name} · {e.statusLabel}{e.person ? ` · ${e.role ?? "Contact"}: ${e.person}` : ""}{e.website ? " · " : ""}{e.website && <a href={e.website} className="underline" target="_blank" rel="noopener noreferrer">website</a>}</p>
+                <p className="font-semibold">{flag(e.countryCode)} {e.countryName} <span className="font-normal text-black">· {e.short || e.name}</span></p>
+                <p className="text-sm text-black">{e.name} · {e.statusLabel}{e.person ? ` · ${e.role ?? "Contact"}: ${e.person}` : ""}{e.website ? " · " : ""}{e.website && <a href={e.website} className="underline" target="_blank" rel="noopener noreferrer">website</a>}</p>
               </div>
               <div className="text-right text-sm">
                 <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold ${badge[state]}`}>{label[state]}</span>
-                {latest && <p className="mt-1 text-slate-500">{players} players · list {fmt(latest)}</p>}
-                {src?.lastCheckedAt && <p className="text-slate-500">checked {fmt(src.lastCheckedAt)}</p>}
-                {src?.autoCheckedAt && <p className="text-slate-500">auto-check {fmt(src.autoCheckedAt)}: {src.autoStatus === "baseline" ? "first snapshot saved" : src.autoStatus}</p>}
-                {src?.changeDetectedAt && <p className="font-semibold text-amber-800">Changed {fmt(src.changeDetectedAt)} – new list?</p>}
+                {latest && <p className="mt-1 text-black">{players} players · list {fmt(latest)}</p>}
+                {src?.lastCheckedAt && <p className="text-black">checked {fmt(src.lastCheckedAt)}</p>}
+                {src?.autoCheckedAt && <p className="text-black">auto-check {fmt(src.autoCheckedAt)}: {src.autoStatus === "baseline" ? "first snapshot saved" : src.autoStatus}</p>}
+                {src?.changeDetectedAt && <p className="font-semibold text-black">Changed {fmt(src.changeDetectedAt)} – new list?</p>}
               </div>
             </div>
             <SourceRow fipName={e.name} kind={src?.kind ?? "UNKNOWN"} url={src?.url ?? ""} note={src?.note ?? ""} changed={!!src?.changeDetectedAt} />

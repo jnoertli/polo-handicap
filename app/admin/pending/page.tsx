@@ -20,19 +20,19 @@ export default async function PendingPage() {
     prisma.pendingUpdate.findMany({ where: { status: { not: "PENDING" } }, include: { committee: true }, orderBy: { decidedAt: "desc" }, take: 20 }),
   ]);
   const diffs = await Promise.all(open.map((p) => diffPending(p.committeeId, p.rows as unknown as Row[])));
-  const more = (n: number, shown: number) => (n > shown ? <li className="text-slate-500">… and {n - shown} more</li> : null);
+  const more = (n: number, shown: number) => (n > shown ? <li className="text-black">… and {n - shown} more</li> : null);
   return (
     <main className="mx-auto max-w-4xl px-4 pb-16 pt-6">
-      <div className="flex gap-4 text-sm"><Link href="/admin" className="text-slate-600 underline">Import</Link><Link href="/admin/duplicates" className="text-slate-600 underline">Review duplicates</Link><Link href="/admin/sources" className="text-slate-600 underline">Sources</Link><span className="font-medium">Pending updates</span></div>
+      <div className="flex gap-4 text-sm"><Link href="/admin" className="text-black underline">Import</Link><Link href="/admin/duplicates" className="text-black underline">Review duplicates</Link><Link href="/admin/sources" className="text-black underline">Sources</Link><span className="font-medium">Pending updates</span></div>
       <h1 className="mt-4 text-2xl font-bold">Pending updates</h1>
-      <p className="mt-1 text-sm text-slate-600">Lists submitted automatically wait here. Nothing reaches the database until you approve it, and an approval always creates a new list (existing lists are never overwritten).</p>
-      {!open.length && <p className="mt-6 rounded-lg border border-slate-200 bg-white p-4 text-sm text-slate-600">No pending lists.</p>}
+      <p className="mt-1 text-sm text-black">Lists submitted automatically wait here. Nothing reaches the database until you approve it, and an approval always creates a new list (existing lists are never overwritten).</p>
+      {!open.length && <p className="mt-6 rounded-lg border border-black bg-white p-4 text-sm text-black">No pending lists.</p>}
       {open.map((p, i) => {
         const df = diffs[i];
         return (
-          <section key={p.id} className="mt-6 rounded-xl border border-slate-200 bg-white p-4">
+          <section key={p.id} className="mt-6 rounded-xl border border-black bg-white p-4">
             <h2 className="font-semibold">{p.committee.country} · {p.committee.abbreviation || p.committee.name}</h2>
-            <p className="text-sm text-slate-600">Valid from {d(p.validFrom)} · file “{p.sourceFile}” · submitted {d(p.createdAt)} by {p.origin}{p.skippedCount ? ` · ${p.skippedCount} rows skipped` : ""}</p>
+            <p className="text-sm text-black">Valid from {d(p.validFrom)} · file “{p.sourceFile}” · submitted {d(p.createdAt)} by {p.origin}{p.skippedCount ? ` · ${p.skippedCount} rows skipped` : ""}</p>
             {p.sourceUrl && <p className="text-sm"><a href={p.sourceUrl} className="text-brand underline" target="_blank" rel="noreferrer">{p.sourceUrl}</a></p>}
             <p className="mt-2 text-sm">
               {df.total} players. {df.currentValidFrom ? `Compared with the current list (${df.currentValidFrom}), matched by name and birth year (approximate):` : "No list for this committee yet."}{" "}
@@ -48,7 +48,7 @@ export default async function PendingPage() {
       {done.length > 0 && (
         <section className="mt-10">
           <h2 className="font-semibold">Recently decided</h2>
-          <ul className="mt-2 space-y-1 text-sm text-slate-600">
+          <ul className="mt-2 space-y-1 text-sm text-black">
             {done.map((p) => <li key={p.id}>{p.status === "APPROVED" ? "✓" : "✗"} {p.committee.country} {d(p.validFrom)} “{p.sourceFile}” – {p.result}</li>)}
           </ul>
         </section>

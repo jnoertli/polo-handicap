@@ -24,14 +24,14 @@ type Preview = {
 };
 export type FipOption = { label: string; country: string; countryCode: string; abbreviation: string; name: string; website: string };
 
-const input = "w-full rounded-xl border border-slate-300 bg-white px-3 py-2";
-const btn = "rounded-xl bg-brand px-5 py-3 font-semibold text-white hover:bg-brand-dark disabled:opacity-50";
-const btn2 = "rounded-xl border border-slate-300 bg-white px-4 py-2 font-medium disabled:opacity-50";
+const input = "w-full rounded-xl border border-black bg-white px-3 py-2";
+const btn = "rounded-xl bg-brand px-5 py-3 font-semibold text-white hover:bg-black disabled:opacity-50";
+const btn2 = "rounded-xl border border-black bg-white px-4 py-2 font-medium disabled:opacity-50";
 
 function ColSelect({ label, value, headers, onChange, required }: { label: string; value?: string; headers: string[]; onChange: (v?: string) => void; required?: boolean }) {
   return (
     <label className="block text-sm">
-      <span className="text-slate-600">{label}{required && " *"}</span>
+      <span className="text-black">{label}{required && " *"}</span>
       <select className={input} value={value ?? ""} onChange={(e) => onChange(e.target.value || undefined)}>
         <option value="">{required ? "– choose –" : "– none –"}</option>
         {headers.map((h) => <option key={h} value={h}>{h}</option>)}
@@ -121,7 +121,7 @@ export default function ImportWizard({ fip, onUnauthorized }: { fip: FipOption[]
   return (
     <div className="mt-4">
       <h2 className="text-lg font-semibold">Import a handicap list (.xlsx, .csv, .pdf or .docx)</h2>
-      <p className="mt-1 text-sm text-slate-600">
+      <p className="mt-1 text-sm text-black">
         One list belongs to exactly one committee and counts only for that country. Nothing is written before you confirm the preview.
       </p>
 
@@ -131,7 +131,7 @@ export default function ImportWizard({ fip, onUnauthorized }: { fip: FipOption[]
         <button onClick={check} disabled={!file || busy} className={btn2}>Read file</button>
       </div>
 
-      {msg && <p role="alert" className={`mt-4 whitespace-pre-line rounded-xl p-4 ${msg.kind === "error" ? "bg-red-50 text-red-800" : "bg-emerald-50 text-emerald-900"}`}>{msg.text}</p>}
+      {msg && <p role="alert" className={`mt-4 whitespace-pre-line rounded-xl p-4 ${msg.kind === "error" ? "border border-black bg-white text-black" : "border border-black bg-white text-black"}`}>{msg.text}</p>}
 
       {parsed && mapping && !done && (
         <div className="mt-6 space-y-8">
@@ -143,28 +143,28 @@ export default function ImportWizard({ fip, onUnauthorized }: { fip: FipOption[]
             </select>
             {committeeId === "new" && (
               <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                <label className="block text-sm sm:col-span-2"><span className="text-slate-600">Prefill from FIP directory</span>
+                <label className="block text-sm sm:col-span-2"><span className="text-black">Prefill from FIP directory</span>
                   <select className={input} defaultValue="" onChange={(e) => { const o = fip[Number(e.target.value)]; if (o) setNewC({ country: o.country, countryCode: o.countryCode, abbreviation: o.abbreviation, name: o.name, website: o.website }); }}>
                     <option value="">– optional –</option>
                     {fip.map((o, i) => <option key={i} value={i}>{o.label}</option>)}
                   </select></label>
-                <label className="block text-sm"><span className="text-slate-600">Country *</span><input className={input} value={newC.country} onChange={(e) => setNewC({ ...newC, country: e.target.value })} /></label>
-                <label className="block text-sm"><span className="text-slate-600">ISO code (2 letters) *</span><input className={input} maxLength={2} value={newC.countryCode} onChange={(e) => setNewC({ ...newC, countryCode: e.target.value.toUpperCase() })} /></label>
-                <label className="block text-sm"><span className="text-slate-600">Committee name *</span><input className={input} value={newC.name} onChange={(e) => setNewC({ ...newC, name: e.target.value })} /></label>
-                <label className="block text-sm"><span className="text-slate-600">Abbreviation</span><input className={input} value={newC.abbreviation} onChange={(e) => setNewC({ ...newC, abbreviation: e.target.value })} /></label>
-                <label className="block text-sm sm:col-span-2"><span className="text-slate-600">Website</span><input className={input} value={newC.website} onChange={(e) => setNewC({ ...newC, website: e.target.value })} /></label>
+                <label className="block text-sm"><span className="text-black">Country *</span><input className={input} value={newC.country} onChange={(e) => setNewC({ ...newC, country: e.target.value })} /></label>
+                <label className="block text-sm"><span className="text-black">ISO code (2 letters) *</span><input className={input} maxLength={2} value={newC.countryCode} onChange={(e) => setNewC({ ...newC, countryCode: e.target.value.toUpperCase() })} /></label>
+                <label className="block text-sm"><span className="text-black">Committee name *</span><input className={input} value={newC.name} onChange={(e) => setNewC({ ...newC, name: e.target.value })} /></label>
+                <label className="block text-sm"><span className="text-black">Abbreviation</span><input className={input} value={newC.abbreviation} onChange={(e) => setNewC({ ...newC, abbreviation: e.target.value })} /></label>
+                <label className="block text-sm sm:col-span-2"><span className="text-black">Website</span><input className={input} value={newC.website} onChange={(e) => setNewC({ ...newC, website: e.target.value })} /></label>
               </div>
             )}
-            <label className="mt-4 block text-sm"><span className="text-slate-600">List valid from * {parsed.standDate ? "(taken from “Stand:” in the file)" : "(not stated in the file, please enter the date the committee gives)"}</span>
+            <label className="mt-4 block text-sm"><span className="text-black">List valid from * {parsed.standDate ? "(taken from “Stand:” in the file)" : "(not stated in the file, please enter the date the committee gives)"}</span>
               <input type="date" className={`${input} max-w-xs`} value={validFrom} onChange={(e) => { setValidFrom(e.target.value); }} /></label>
-            <label className="mt-4 block text-sm"><span className="text-slate-600">Note on this list (optional, shown on player pages, e.g. “Announced for the 2027 season”)</span>
+            <label className="mt-4 block text-sm"><span className="text-black">Note on this list (optional, shown on player pages, e.g. “Announced for the 2027 season”)</span>
               <input className={input} maxLength={200} value={note} onChange={(e) => setNote(e.target.value)} /></label>
-            <p className="mt-2 text-sm text-slate-500">Source stored with every handicap: <b>{parsed.sourceFile}</b></p>
+            <p className="mt-2 text-sm text-black">Source stored with every handicap: <b>{parsed.sourceFile}</b></p>
           </section>
 
           <section>
-            <h3 className="font-semibold">2. Columns <span className="font-normal text-slate-500">({parsed.rowCount} rows found)</span></h3>
-            {fitNote && <p role="status" className="mt-2 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">{fitNote}</p>}
+            <h3 className="font-semibold">2. Columns <span className="font-normal text-black">({parsed.rowCount} rows found)</span></h3>
+            {fitNote && <p role="status" className="mt-2 rounded-xl border border-brand bg-white p-3 text-sm text-black">{fitNote}</p>}
             <div className="mt-2 flex gap-4 text-sm">
               <label><input type="radio" checked={mapping.nameMode === "full"} onChange={() => setM({ nameMode: "full" })} /> One name column</label>
               <label><input type="radio" checked={mapping.nameMode === "split"} onChange={() => setM({ nameMode: "split" })} /> Surname + given name</label>
@@ -173,7 +173,7 @@ export default function ImportWizard({ fip, onUnauthorized }: { fip: FipOption[]
               {mapping.nameMode === "full" ? (
                 <div>
                   <ColSelect label="Name" required value={mapping.nameColumn} headers={parsed.headers} onChange={(v) => setM({ nameColumn: v })} />
-                  <label className="mt-1 block text-sm text-slate-600"><input type="checkbox" checked={!!mapping.surnameFirst} onChange={(e) => setM({ surnameFirst: e.target.checked })} /> Surname comes first (“Müller Pierandrea”)</label>
+                  <label className="mt-1 block text-sm text-black"><input type="checkbox" checked={!!mapping.surnameFirst} onChange={(e) => setM({ surnameFirst: e.target.checked })} /> Surname comes first (“Müller Pierandrea”)</label>
                 </div>
               ) : (<>
                 <ColSelect label="Surname" required value={mapping.lastNameColumn} headers={parsed.headers} onChange={(v) => setM({ lastNameColumn: v })} />
@@ -188,39 +188,39 @@ export default function ImportWizard({ fip, onUnauthorized }: { fip: FipOption[]
             </div>
 
             <h4 className="mt-5 text-sm font-medium">Handicap columns *</h4>
-            <p className="text-sm text-slate-500">Choose which category each column stands for. “General” = the list does not say men/women/mixed.</p>
+            <p className="text-sm text-black">Choose which category each column stands for. “General” = the list does not say men/women/mixed.</p>
             <div className="mt-2 space-y-2">
               {mapping.handicaps.map((h, i) => (
                 <div key={i} className="flex flex-wrap items-center gap-2">
                   <select className={`${input} max-w-xs`} value={h.column} onChange={(e) => setM({ handicaps: mapping.handicaps.map((x, k) => k === i ? { ...x, column: e.target.value } : x) })}>
                     {parsed.headers.map((c) => <option key={c} value={c}>{c}</option>)}
                   </select>
-                  <span className="text-sm text-slate-500">is</span>
+                  <span className="text-sm text-black">is</span>
                   <select className={`${input} max-w-[10rem]`} value={h.category} onChange={(e) => setM({ handicaps: mapping.handicaps.map((x, k) => k === i ? { ...x, category: e.target.value as Cat } : x) })}>
                     {CATS.map((c) => <option key={c} value={c}>{CATEGORY_LABEL[c]}</option>)}
                   </select>
-                  <button className="text-sm text-slate-500 underline" onClick={() => setM({ handicaps: mapping.handicaps.filter((_, k) => k !== i) })}>remove</button>
+                  <button className="text-sm text-black underline" onClick={() => setM({ handicaps: mapping.handicaps.filter((_, k) => k !== i) })}>remove</button>
                 </div>
               ))}
               <label className="mt-2 flex items-start gap-2 text-sm"><input type="checkbox" className="mt-1" checked={!!mapping.temporarySuffix} onChange={(e) => setM({ temporarySuffix: e.target.checked })} /> <span>Values ending with “T” (e.g. “-1T”) are temporary handicaps – store them, marked as temporary</span></label>
               <label className="mt-2 block text-sm">
-                <span className="text-slate-700">Status codes to keep instead of a value (optional, comma separated, e.g. NR, NC, SNP)</span>
-                <input className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2 py-1 text-sm" placeholder="NR, NC, SNP" value={(mapping.statusCodes ?? []).join(", ")}
+                <span className="text-black">Status codes to keep instead of a value (optional, comma separated, e.g. NR, NC, SNP)</span>
+                <input className="mt-1 w-full rounded-lg border border-black bg-white px-2 py-1 text-sm" placeholder="NR, NC, SNP" value={(mapping.statusCodes ?? []).join(", ")}
                   onChange={(e) => setM({ statusCodes: e.target.value.split(/[ ,;]+/).map((c) => c.trim().toUpperCase()).filter(Boolean).slice(0, 10) })} />
-                <span className="text-xs text-slate-500">Stored exactly as written in the list. The meaning is defined by the association; no number is assumed.</span>
+                <span className="text-xs text-black">Stored exactly as written in the list. The meaning is defined by the association; no number is assumed.</span>
               </label>
               <button className={btn2} onClick={() => { const c = CATS.find((x) => !usedCats.has(x)); if (c) setM({ handicaps: [...mapping.handicaps, { column: parsed.headers[0], category: c }] }); }} disabled={usedCats.size >= CATS.length}>+ Add handicap column</button>
             </div>
 
             {parsed.fromDocument && (
-              <p className="mt-5 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
+              <p className="mt-5 rounded-xl border border-brand bg-white p-3 text-sm text-black">
                 The table was extracted from a PDF/Word document. Please check the whole table below against your original (names, values, columns) before continuing. Cells that were merged or shifted in the source can be wrong.
               </p>
             )}
-            <div className="mt-5 max-h-96 overflow-auto rounded-xl border border-slate-200 bg-white">
+            <div className="mt-5 max-h-96 overflow-auto rounded-xl border border-black bg-white">
               <table className="w-full text-left text-xs">
-                <thead className="bg-slate-50 text-slate-500"><tr>{parsed.headers.map((h) => <th key={h} className="px-2 py-1">{h}</th>)}</tr></thead>
-                <tbody>{parsed.sample.map((r, i) => <tr key={i} className="border-t border-slate-100">{r.map((c, k) => <td key={k} className="px-2 py-1">{c}</td>)}</tr>)}</tbody>
+                <thead className="bg-white text-black"><tr>{parsed.headers.map((h) => <th key={h} className="px-2 py-1">{h}</th>)}</tr></thead>
+                <tbody>{parsed.sample.map((r, i) => <tr key={i} className="border-t border-black">{r.map((c, k) => <td key={k} className="px-2 py-1">{c}</td>)}</tr>)}</tbody>
               </table>
             </div>
           </section>
@@ -240,40 +240,40 @@ export default function ImportWizard({ fip, onUnauthorized }: { fip: FipOption[]
           </p>
 
           {preview.skipped.length > 0 && (
-            <div className="mt-3 rounded-xl bg-amber-50 p-4 text-sm text-amber-900">
+            <div className="mt-3 rounded-xl border border-brand bg-white p-4 text-sm text-black">
               <b>{preview.skipped.length} rows will NOT be imported:</b>
               <ul className="mt-1 list-disc pl-5">{preview.skipped.map((w, i) => <li key={i}>Line {w.line}, {w.name}: {w.text}</li>)}</ul>
             </div>
           )}
           {preview.notes.length > 0 && (
-            <div className="mt-3 rounded-xl bg-amber-50 p-4 text-sm text-amber-900">
+            <div className="mt-3 rounded-xl border border-brand bg-white p-4 text-sm text-black">
               <b>Notes:</b>
               <ul className="mt-1 list-disc pl-5">{preview.notes.map((w, i) => <li key={i}>Line {w.line}, {w.name}: {w.text}</li>)}</ul>
             </div>
           )}
 
-          <div className="mt-4 max-h-[28rem] overflow-auto rounded-xl border border-slate-200 bg-white">
+          <div className="mt-4 max-h-[28rem] overflow-auto rounded-xl border border-black bg-white">
             <table className="w-full text-left text-sm">
-              <thead className="sticky top-0 bg-slate-50 text-slate-500"><tr>
+              <thead className="sticky top-0 bg-white text-black"><tr>
                 <th className="px-3 py-2">Name</th><th className="px-3 py-2">Nat.</th><th className="px-3 py-2">Club</th><th className="px-3 py-2">Handicap</th><th className="px-3 py-2">Player</th>
               </tr></thead>
               <tbody>
                 {preview.rows.slice(0, 300).map((r, i) => (
-                  <tr key={r.line} className="border-t border-slate-100">
+                  <tr key={r.line} className="border-t border-black">
                     <td className="px-3 py-2">{displayName(r.name)}{r.birthYear ? ` (${r.birthYear})` : ""}</td>
                     <td className="px-3 py-2">{r.nationality ?? "–"}</td>
                     <td className="px-3 py-2">{r.club ?? "–"}</td>
                     <td className="px-3 py-2">{r.handicaps.map((h) => `${h.status ?? (h.value === null ? "" : formatHandicap(h.value))}${h.temporary ? " (temporary)" : ""}${CATEGORY_LABEL[h.category as Cat] ? " " + CATEGORY_LABEL[h.category as Cat] : ""}`).join(" · ")}</td>
-                    <td className={`px-3 py-2 ${preview.plan[i].status === "review" ? "font-medium text-amber-800" : "text-slate-500"}`}>{preview.plan[i].detail}</td>
+                    <td className={`px-3 py-2 ${preview.plan[i].status === "review" ? "font-medium text-black" : "text-black"}`}>{preview.plan[i].detail}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
 
-          {preview.rows.length > 300 && <p className="mt-2 text-sm text-slate-500">Showing the first 300 of {preview.rows.length} rows. Warnings above cover all rows.</p>}
+          {preview.rows.length > 300 && <p className="mt-2 text-sm text-black">Showing the first 300 of {preview.rows.length} rows. Warnings above cover all rows.</p>}
           <button onClick={save} disabled={busy} className={`${btn} mt-5`}>{busy ? "Saving…" : `Save ${preview.players} players to the database`}</button>
-          {msg && <p role="alert" className={`mt-4 whitespace-pre-line rounded-xl p-4 ${msg.kind === "error" ? "bg-red-50 text-red-800" : "bg-emerald-50 text-emerald-900"}`}>{msg.text}</p>}
+          {msg && <p role="alert" className={`mt-4 whitespace-pre-line rounded-xl p-4 ${msg.kind === "error" ? "border border-black bg-white text-black" : "border border-black bg-white text-black"}`}>{msg.text}</p>}
         </section>
       )}
     </div>

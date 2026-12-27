@@ -20,7 +20,7 @@ export default function CheckNowButton() {
   return (
     <div className="mt-3 flex flex-wrap items-center gap-3">
       <button disabled={busy} onClick={run} className="rounded-lg bg-brand px-4 py-1.5 text-sm font-semibold text-white disabled:opacity-50">{busy ? "Checking…" : "Check all sources now"}</button>
-      {msg && <span className="text-sm text-slate-600">{msg}</span>}
+      {msg && <span className="text-sm text-black">{msg}</span>}
     </div>
   );
 }

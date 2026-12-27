@@ -20,7 +20,7 @@ export default function SourceRow({ fipName, kind, url, note, changed }: { fipNa
     setBusy(false);
     if (res.ok) { setMsg("Saved."); router.refresh(); } else setMsg((await res.json().catch(() => ({}))).error ?? "Failed.");
   }
-  const input = "w-full rounded-lg border border-slate-300 bg-white px-2 py-1 text-sm";
+  const input = "w-full rounded-lg border border-black bg-white px-2 py-1 text-sm";
   return (
     <div className="mt-3 grid gap-2 sm:grid-cols-3">
       <select className={input} value={k} onChange={(e) => setK(e.target.value)}>
@@ -29,10 +29,10 @@ export default function SourceRow({ fipName, kind, url, note, changed }: { fipNa
       <input className={input} placeholder="Link to the list (optional)" value={u} onChange={(e) => setU(e.target.value)} />
       <input className={input} placeholder="Note (contact, permission, …)" value={n} maxLength={500} onChange={(e) => setN(e.target.value)} />
       <div className="flex items-center gap-3 sm:col-span-3">
-        <button disabled={busy} onClick={() => save(false)} className="rounded-lg border border-slate-300 bg-white px-3 py-1 text-sm font-medium disabled:opacity-50">Save</button>
-        <button disabled={busy} onClick={() => save(true)} className="rounded-lg border border-slate-300 bg-white px-3 py-1 text-sm disabled:opacity-50">Save and mark as checked today</button>
-        {changed && <button disabled={busy} onClick={() => save(false, true)} className="rounded-lg border border-amber-400 bg-amber-50 px-3 py-1 text-sm font-medium text-amber-900 disabled:opacity-50">Mark change as reviewed</button>}
-        {msg && <span className="text-sm text-slate-600">{msg}</span>}
+        <button disabled={busy} onClick={() => save(false)} className="rounded-lg border border-black bg-white px-3 py-1 text-sm font-medium disabled:opacity-50">Save</button>
+        <button disabled={busy} onClick={() => save(true)} className="rounded-lg border border-black bg-white px-3 py-1 text-sm disabled:opacity-50">Save and mark as checked today</button>
+        {changed && <button disabled={busy} onClick={() => save(false, true)} className="rounded-lg border border-brand bg-white px-3 py-1 text-sm font-medium text-black disabled:opacity-50">Mark change as reviewed</button>}
+        {msg && <span className="text-sm text-black">{msg}</span>}
       </div>
     </div>
   );

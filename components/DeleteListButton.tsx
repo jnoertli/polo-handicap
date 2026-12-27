@@ -19,19 +19,19 @@ export default function DeleteListButton({ action, id, label, what }: { action: 
     else setMsg(d?.error ?? "Failed. Please try again.");
   }
 
-  if (!open) return <button type="button" onClick={() => setOpen(true)} className="rounded-full border border-red-300 px-3 py-1 text-sm font-medium text-red-700 hover:bg-red-50">{label}</button>;
+  if (!open) return <button type="button" onClick={() => setOpen(true)} className="rounded-full border border-black px-3 py-1 text-sm font-medium text-black hover:bg-white">{label}</button>;
   return (
-    <div className="mt-2 rounded-xl border border-red-300 bg-red-50 p-3 text-sm">
-      <p className="font-semibold text-red-900">This permanently deletes {what}. It cannot be undone.</p>
+    <div className="mt-2 rounded-xl border border-black bg-white p-3 text-sm">
+      <p className="font-semibold text-black">This permanently deletes {what}. It cannot be undone.</p>
       <label className="mt-2 flex items-start gap-2"><input type="checkbox" checked={removePlayers} onChange={(e) => setRemovePlayers(e.target.checked)} className="mt-1" /><span>Also remove players who have no handicap left afterwards.</span></label>
       <label className="mt-2 block">Type DELETE to confirm
-        <input value={text} onChange={(e) => setText(e.target.value)} autoComplete="off" className="mt-1 w-40 rounded-lg border border-red-300 bg-white px-3 py-1.5" />
+        <input value={text} onChange={(e) => setText(e.target.value)} autoComplete="off" className="mt-1 w-40 rounded-lg border border-black bg-white px-3 py-1.5" />
       </label>
       <div className="mt-2 flex gap-2">
-        <button type="button" disabled={busy || text !== "DELETE"} onClick={run} className="rounded-full bg-red-700 px-4 py-1.5 font-semibold text-white disabled:opacity-40">{busy ? "Deleting…" : "Delete now"}</button>
-        <button type="button" disabled={busy} onClick={() => { setOpen(false); setText(""); }} className="rounded-full border border-slate-300 bg-white px-4 py-1.5">Cancel</button>
+        <button type="button" disabled={busy || text !== "DELETE"} onClick={run} className="rounded-full bg-black px-4 py-1.5 font-semibold text-white disabled:opacity-40">{busy ? "Deleting…" : "Delete now"}</button>
+        <button type="button" disabled={busy} onClick={() => { setOpen(false); setText(""); }} className="rounded-full border border-black bg-white px-4 py-1.5">Cancel</button>
       </div>
-      {msg && <p role="status" className="mt-2 text-slate-800">{msg}</p>}
+      {msg && <p role="status" className="mt-2 text-black">{msg}</p>}
     </div>
   );
 }

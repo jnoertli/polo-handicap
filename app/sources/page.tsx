@@ -26,15 +26,15 @@ export default async function Sources() {
     <InfoPage title="Data sources" next="/sources">
       <p>Every handicap on HandicAPP comes from a list published by a national polo committee. We show the list and its date next to each handicap. Below are the committees we currently have lists from.</p>
       {rows.length === 0 ? <p>No lists yet.</p> : (
-        <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
+        <div className="overflow-x-auto rounded-2xl border border-black bg-white">
           <table className="w-full text-left text-sm">
-            <thead className="bg-slate-50 text-slate-500"><tr><th className="px-4 py-2">Committee</th><th className="px-4 py-2">List valid from</th><th className="px-4 py-2 text-right">Players</th></tr></thead>
+            <thead className="bg-white text-black"><tr><th className="px-4 py-2">Committee</th><th className="px-4 py-2">List valid from</th><th className="px-4 py-2 text-right">Players</th></tr></thead>
             <tbody>
               {rows.map((c) => {
                 const cur = c.lists.find((l) => l.validFrom <= now) ?? c.lists[0];
                 return (
-                  <tr key={c.id} className="border-t border-slate-100">
-                    <td className="px-4 py-2"><span className="font-medium">{flag(c.countryCode)} {c.abbreviation || c.country}</span><span className="block text-slate-500">{c.name}</span></td>
+                  <tr key={c.id} className="border-t border-black">
+                    <td className="px-4 py-2"><span className="font-medium">{flag(c.countryCode)} {c.abbreviation || c.country}</span><span className="block text-black">{c.name}</span></td>
                     <td className="px-4 py-2">{fmt(cur.validFrom)}</td>
                     <td className="px-4 py-2 text-right">{(n.get(c.id) ?? 0).toLocaleString("en")}</td>
                   </tr>

@@ -88,29 +88,29 @@ export default async function PlayerPage({ params }: { params: Promise<{ id: str
       <section className="mt-10 text-center">
         <h1 className="text-3xl font-semibold">{displayName(player.fullName)}</h1>
         {authed && <div className="mt-2 flex flex-wrap items-center justify-center gap-2"><FollowButton playerId={player.id} initial={following} /><ShareCard playerId={player.id} name={displayName(player.fullName)} /></div>}
-        {player.nationality && <p className="mt-1 text-slate-500">{player.nationality}</p>}
+        {player.nationality && <p className="mt-1 text-black">{player.nationality}</p>}
         {!authed && (
-          <p className="mx-auto mt-4 max-w-md rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          <p className="mx-auto mt-4 max-w-md rounded-xl border border-brand bg-white px-4 py-3 text-sm text-black">
             🔒 <Link href={`/register?next=/player/${num}`} className="font-semibold underline">Sign up free</Link> or{" "}
             <Link href={`/login?next=/player/${num}`} className="font-semibold underline">log in</Link> to see the handicaps.
           </p>
         )}
         {authed && cards.some((c) => c.values.some((v) => v.status)) && (
-          <p className="mx-auto mt-4 max-w-md text-xs text-slate-500">
+          <p className="mx-auto mt-4 max-w-md text-xs text-black">
             Codes such as NR, NC or SNP are status entries shown exactly as in the association’s list. Their meaning is defined by the association.
           </p>
         )}
         {differs && (
-          <p className="mx-auto mt-4 max-w-md rounded-xl bg-amber-50 px-4 py-2 text-sm text-amber-900">
+          <p className="mx-auto mt-4 max-w-md rounded-xl border border-brand bg-white px-4 py-2 text-sm text-black">
             This player has different handicaps in different countries.
           </p>
         )}
         {range && (
-          <p className="mx-auto mt-3 max-w-md text-sm text-slate-600">
+          <p className="mx-auto mt-3 max-w-md text-sm text-black">
             {range.diff === 0
               ? `Same value in all ${range.count} countries.`
               : <>Highest <b>{formatHcp(range.hi.value, null)}</b> ({range.hi.label}) · Lowest <b>{formatHcp(range.lo.value, null)}</b> ({range.lo.label}) · Difference <b>{range.diff}</b></>}
-            <span className="block text-xs text-slate-400">Current list of each country; lists have different dates.</span>
+            <span className="block text-xs text-black">Current list of each country; lists have different dates.</span>
           </p>
         )}
       </section>
@@ -132,22 +132,22 @@ export default async function PlayerPage({ params }: { params: Promise<{ id: str
 
       <section className="mt-8 grid gap-4 sm:grid-cols-2">
         {cards.map((c) => (
-          <article key={c.committee.id} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <article key={c.committee.id} className="rounded-2xl border border-black bg-white p-5 shadow-sm">
             <div className="flex items-start justify-between gap-4">
               <div>
                 <h2 className="text-lg font-bold"><Link href={`/committee/${c.committee.id}`} className="hover:underline">{flag(c.committee.countryCode)} {c.committee.abbreviation || c.committee.country}</Link></h2>
-                <p className="text-sm text-slate-500">{c.committee.name}</p>
-                <span className={`mt-1 inline-block rounded-full px-2 py-0.5 text-xs font-bold ${c.mainIsUpcoming ? "bg-amber-100 text-amber-900" : "bg-slate-900 text-white"}`}>{c.validFrom.getUTCFullYear()}{c.mainIsUpcoming ? " · announced" : ""}</span>
+                <p className="text-sm text-black">{c.committee.name}</p>
+                <span className={`mt-1 inline-block rounded-full px-2 py-0.5 text-xs font-bold ${c.mainIsUpcoming ? "border border-brand bg-white text-black" : "bg-black text-white"}`}>{c.validFrom.getUTCFullYear()}{c.mainIsUpcoming ? " · announced" : ""}</span>
               </div>
               <div className="text-right">
                 {c.values.map((v) => (
                   <p key={v.category} className="leading-tight">
                     <span className="text-4xl font-bold text-brand">{hv(v.value, v.status)}</span>
-                    {(CATEGORY_LABEL[v.category] || v.temporary) && <span className="ml-2 text-sm text-slate-500">{[CATEGORY_LABEL[v.category], v.temporary ? "temporary" : ""].filter(Boolean).join(" · ")}</span>}
+                    {(CATEGORY_LABEL[v.category] || v.temporary) && <span className="ml-2 text-sm text-black">{[CATEGORY_LABEL[v.category], v.temporary ? "temporary" : ""].filter(Boolean).join(" · ")}</span>}
                     {authed && (() => {
                       const ch = c.changes.find((x) => x.category === v.category);
                       if (!ch) return null;
-                      const cls = ch.kind === "up" ? "bg-emerald-50 text-emerald-800" : ch.kind === "down" ? "bg-rose-50 text-rose-800" : "bg-slate-100 text-slate-700";
+                      const cls = ch.kind === "up" ? "border border-black bg-white text-black" : ch.kind === "down" ? "border border-black bg-white text-black" : "bg-white text-black";
                       const sign = ch.kind === "up" ? "▲ +" : ch.kind === "down" ? "▼ " : "Changed";
                       return <span className={`ml-2 inline-block rounded-full px-2 py-0.5 align-middle text-xs font-semibold ${cls}`} title={`Previous value ${ch.from} (${fmt(ch.fromDate)})`}>{ch.delta !== null ? `${sign}${ch.delta}` : sign} · was {ch.from}</span>;
                     })()}
@@ -156,24 +156,24 @@ export default async function PlayerPage({ params }: { params: Promise<{ id: str
               </div>
             </div>
             <dl className="mt-4 space-y-1 text-sm">
-              {c.club && <div><dt className="inline text-slate-500">Club: </dt><dd className="inline font-medium">{authed ? <Link href={`/committee/${c.committee.id}?club=${encodeURIComponent(c.club)}`} className="hover:underline">{c.club}</Link> : c.club}</dd></div>}
-              <div><dt className="inline text-slate-500">{c.mainIsUpcoming ? "Valid from: " : "List as of: "}</dt><dd className="inline">{fmt(c.validFrom)}</dd></div>
-              {c.note && <p className="text-slate-600">{c.note}</p>}
-              {c.validUntil && <div><dt className="inline text-slate-500">{validUntilLabel(c.committee.countryCode)}: </dt><dd className="inline">{fmt(c.validUntil)}</dd></div>}
+              {c.club && <div><dt className="inline text-black">Club: </dt><dd className="inline font-medium">{authed ? <Link href={`/committee/${c.committee.id}?club=${encodeURIComponent(c.club)}`} className="hover:underline">{c.club}</Link> : c.club}</dd></div>}
+              <div><dt className="inline text-black">{c.mainIsUpcoming ? "Valid from: " : "List as of: "}</dt><dd className="inline">{fmt(c.validFrom)}</dd></div>
+              {c.note && <p className="text-black">{c.note}</p>}
+              {c.validUntil && <div><dt className="inline text-black">{validUntilLabel(c.committee.countryCode)}: </dt><dd className="inline">{fmt(c.validUntil)}</dd></div>}
               {c.enabled !== null && (
-                <p className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold ${c.enabled ? "bg-emerald-50 text-emerald-800" : "bg-slate-100 text-slate-600"}`}>
+                <p className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold ${c.enabled ? "border border-black bg-white text-black" : "bg-white text-black"}`}>
                   {c.enabled ? "Eligible to play" : "Not eligible (expired)"}
                 </p>
               )}
-              {c.statusText && <p className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold ${/expired/i.test(c.statusText) ? "bg-amber-50 text-amber-900" : "bg-slate-100 text-slate-700"}`}>{c.statusText}</p>}
-              {c.mainIsUpcoming && <p className="inline-block rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-900">Not yet in force</p>}
-              {c.isTestData && <p className="inline-block rounded-full bg-red-50 px-2.5 py-0.5 text-xs font-semibold text-red-800">Test data</p>}
+              {c.statusText && <p className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold ${/expired/i.test(c.statusText) ? "border border-brand bg-white text-black" : "bg-white text-black"}`}>{c.statusText}</p>}
+              {c.mainIsUpcoming && <p className="inline-block rounded-full border border-brand bg-white px-2.5 py-0.5 text-xs font-semibold text-black">Not yet in force</p>}
+              {c.isTestData && <p className="inline-block rounded-full border border-black bg-white px-2.5 py-0.5 text-xs font-semibold text-black">Test data</p>}
             </dl>
             {authed && <HandicapHistory history={c.history} />}
             {c.upcoming && (
-              <div className="mt-4 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
+              <div className="mt-4 rounded-xl border border-brand bg-white p-3 text-sm text-black">
                 <p className="font-semibold">
-                  <span className="mr-1.5 rounded-full bg-amber-200 px-2 py-0.5 text-xs font-bold">{c.upcoming.validFrom.getUTCFullYear()} · announced</span>
+                  <span className="mr-1.5 rounded-full border border-brand bg-white px-2 py-0.5 text-xs font-bold">{c.upcoming.validFrom.getUTCFullYear()} · announced</span>
                   From {fmt(c.upcoming.validFrom)}:{" "}
                   {c.upcoming.values.map((v) => `${hv(v.value, v.status)}${CATEGORY_LABEL[v.category] ? " " + CATEGORY_LABEL[v.category] : ""}`).join(" · ")}
                 </p>

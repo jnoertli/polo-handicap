@@ -30,11 +30,11 @@ export function SplitForm({ playerId, firstName, lastName, handicaps }: { player
         ))}
       </ul>
       <div className="mt-4 grid max-w-md gap-3 sm:grid-cols-2">
-        <label className="text-sm font-medium">First name of the new player<input value={first} onChange={(e) => setFirst(e.target.value)} className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2" /></label>
-        <label className="text-sm font-medium">Last name<input value={last} onChange={(e) => setLast(e.target.value)} className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2" /></label>
+        <label className="text-sm font-medium">First name of the new player<input value={first} onChange={(e) => setFirst(e.target.value)} className="mt-1 w-full rounded-xl border border-black px-3 py-2" /></label>
+        <label className="text-sm font-medium">Last name<input value={last} onChange={(e) => setLast(e.target.value)} className="mt-1 w-full rounded-xl border border-black px-3 py-2" /></label>
       </div>
-      <p className="mt-1 text-xs text-slate-500">Add a suffix such as “Jr” or “(h)” to the last name if the source uses one. Birth year and nationality of the new player stay empty.</p>
-      {msg && <p role="status" className={`mt-3 rounded-xl px-4 py-2 text-sm ${msg.ok ? "bg-emerald-50 text-emerald-800" : "bg-red-50 text-red-800"}`}>{msg.text}</p>}
+      <p className="mt-1 text-xs text-black">Add a suffix such as “Jr” or “(h)” to the last name if the source uses one. Birth year and nationality of the new player stay empty.</p>
+      {msg && <p role="status" className={`mt-3 rounded-xl px-4 py-2 text-sm ${msg.ok ? "border border-black bg-white text-black" : "border border-black bg-white text-black"}`}>{msg.text}</p>}
       <button type="button" disabled={busy || !sel.length} onClick={go} className="mt-3 rounded-full bg-brand px-5 py-2 font-semibold text-white disabled:opacity-40">{busy ? "…" : `Move ${sel.length || ""} to a new player`}</button>
     </div>
   );
@@ -51,7 +51,7 @@ export function UndoMergeButton({ logId }: { logId: number }) {
     setBusy(false);
     if (res?.ok) { setMsg(`Undone (${d.moved} handicaps moved back).`); setTimeout(() => window.location.reload(), 1500); } else setMsg(d?.error ?? "Failed.");
   }
-  return <span><button type="button" disabled={busy} onClick={go} className="rounded-full border border-slate-300 px-3 py-1 text-sm hover:border-brand disabled:opacity-50">Undo</button>{msg && <span className="ml-2 text-sm text-slate-600">{msg}</span>}</span>;
+  return <span><button type="button" disabled={busy} onClick={go} className="rounded-full border border-black px-3 py-1 text-sm hover:border-brand disabled:opacity-50">Undo</button>{msg && <span className="ml-2 text-sm text-black">{msg}</span>}</span>;
 }
 
 export function DeletePlayerButton({ playerId, name, count }: { playerId: number; name: string; count: number }) {
@@ -66,5 +66,5 @@ export function DeletePlayerButton({ playerId, name, count }: { playerId: number
     setBusy(false);
     if (res?.ok) { setMsg(`Deleted (${d.handicaps} handicaps).`); setTimeout(() => window.location.assign("/admin/split"), 1500); } else setMsg(d?.error ?? "Failed.");
   }
-  return <div className="mt-6 border-t border-slate-100 pt-4"><button type="button" disabled={busy} onClick={go} className="rounded-full border border-red-300 px-4 py-2 text-sm font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50">Delete this player completely</button>{msg && <span className="ml-3 text-sm text-slate-600">{msg}</span>}<p className="mt-1 text-xs text-slate-500">Removes the player and all of their handicaps. Other players are not touched.</p></div>;
+  return <div className="mt-6 border-t border-black pt-4"><button type="button" disabled={busy} onClick={go} className="rounded-full border border-black px-4 py-2 text-sm font-semibold text-black hover:bg-white disabled:opacity-50">Delete this player completely</button>{msg && <span className="ml-3 text-sm text-black">{msg}</span>}<p className="mt-1 text-xs text-black">Removes the player and all of their handicaps. Other players are not touched.</p></div>;
 }

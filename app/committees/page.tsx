@@ -18,10 +18,10 @@ export default async function Committees() {
         <ul className="grid gap-3 sm:grid-cols-2 !ml-0">
           {rows.map((c) => (
             <li key={c.id} className="!ml-0 !list-none">
-              <Link href={`/committee/${c.id}`} className="block rounded-2xl border border-slate-200 bg-white p-4 !no-underline shadow-sm hover:border-brand">
-                <span className="text-lg font-semibold text-slate-900">{flag(c.countryCode)} {c.abbreviation || c.country}</span>
-                <span className="block text-sm text-slate-500">{c.name}</span>
-                <span className="mt-2 block text-sm text-slate-700">{c.players.toLocaleString("en")} {c.players === 1 ? "player" : "players"} · list from {fmt(c.listDate)}</span>
+              <Link href={`/committee/${c.id}`} className="block rounded-2xl border border-black bg-white p-4 !no-underline shadow-sm hover:border-brand">
+                <span className="text-lg font-semibold text-black">{flag(c.countryCode)} {c.abbreviation || c.country}</span>
+                <span className="block text-sm text-black">{c.name}</span>
+                <span className="mt-2 block text-sm text-black">{c.players.toLocaleString("en")} {c.players === 1 ? "player" : "players"} · list from {fmt(c.listDate)}</span>
               </Link>
             </li>
           ))}

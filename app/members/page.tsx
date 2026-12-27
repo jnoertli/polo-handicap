@@ -40,7 +40,7 @@ export default async function Members({ searchParams }: { searchParams: Promise<
   ]);
   const countries = [...new Set(all.flatMap((p) => p.countries))].map((c) => ({ code: c, name: countryName(c) })).sort((a, b) => a.name.localeCompare(b.name));
   const filtered = !!(q || country || type);
-  const field = "rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/20";
+  const field = "rounded-xl border border-black bg-white px-3 py-2.5 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/20";
 
   return (
     <main className="mx-auto max-w-3xl px-4 pb-16 pt-6">
@@ -49,7 +49,7 @@ export default async function Members({ searchParams }: { searchParams: Promise<
         <AccountNav next="/members" />
       </div>
       <h1 className="mt-10 text-center text-3xl font-semibold">Members</h1>
-      <p className="mx-auto mt-2 max-w-md text-center text-slate-600">Find players and people from the polo world, and connect.</p>
+      <p className="mx-auto mt-2 max-w-md text-center text-black">Find players and people from the polo world, and connect.</p>
 
       <form method="get" className="mt-6 grid gap-3 sm:grid-cols-2" role="search">
         <input name="q" defaultValue={q} placeholder="Search name or team…" aria-label="Search members" className={`${field} sm:col-span-2`} />
@@ -69,36 +69,36 @@ export default async function Members({ searchParams }: { searchParams: Promise<
           {OTHER_ROLES.map((r) => <option key={r} value={r}>{r}</option>)}
         </select>
         <div className="flex gap-3 sm:col-span-2">
-          <button className="rounded-full bg-brand px-6 py-2.5 font-semibold text-white hover:bg-brand-dark">Search</button>
-          {filtered && <Link href="/members" className="self-center text-sm text-slate-600 underline">Reset</Link>}
+          <button className="rounded-full bg-brand px-6 py-2.5 font-semibold text-white hover:bg-black">Search</button>
+          {filtered && <Link href="/members" className="self-center text-sm text-black underline">Reset</Link>}
         </div>
       </form>
 
-      <p className="mt-6 text-sm text-slate-500">
+      <p className="mt-6 text-sm text-black">
         {total} {total === 1 ? "member" : "members"}{filtered ? " found" : ""}{total > PAGE ? ` – showing the first ${PAGE}, refine your search to see others` : ""}
       </p>
       <ul className="mt-3 grid gap-3 sm:grid-cols-2">
         {members.map((p) => (
           <li key={p.id}>
-            <Link href={`/u/${p.id}`} className="block h-full rounded-2xl border border-slate-200 bg-white p-4 shadow-sm hover:border-brand">
+            <Link href={`/u/${p.id}`} className="block h-full rounded-2xl border border-black bg-white p-4 shadow-sm hover:border-brand">
               {p.photoVersion !== null && (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={`/api/profile/photo/${p.id}?v=${p.photoVersion}`} alt="" width={48} height={48} loading="lazy" className="float-right ml-3 h-12 w-12 rounded-full border border-slate-200 object-cover" />
+                <img src={`/api/profile/photo/${p.id}?v=${p.photoVersion}`} alt="" width={48} height={48} loading="lazy" className="float-right ml-3 h-12 w-12 rounded-full border border-black object-cover" />
               )}
-              <p className="text-lg font-bold leading-snug">{p.displayName}{p.userId === user.id && <span className="ml-2 text-xs font-semibold text-slate-500">(you)</span>}</p>
+              <p className="text-lg font-bold leading-snug">{p.displayName}{p.userId === user.id && <span className="ml-2 text-xs font-semibold text-black">(you)</span>}</p>
               <p className="mt-1 flex flex-wrap gap-1.5 text-xs font-semibold">
-                <span className="rounded-full bg-slate-900 px-2.5 py-0.5 text-white">{p.kind === "PLAYER" ? "Player" : p.otherRole}</span>
-                {p.kind === "PLAYER" && p.role && <span className="rounded-full bg-brand/10 px-2.5 py-0.5 text-brand-dark">{ROLE_LABEL[p.role]}</span>}
+                <span className="rounded-full bg-black px-2.5 py-0.5 text-white">{p.kind === "PLAYER" ? "Player" : p.otherRole}</span>
+                {p.kind === "PLAYER" && p.role && <span className="rounded-full bg-brand/10 px-2.5 py-0.5 text-black">{ROLE_LABEL[p.role]}</span>}
               </p>
-              {p.team && <p className="mt-2 text-sm text-slate-700">{p.team}</p>}
-              {p.countries.length > 0 && <p className="mt-1 text-sm text-slate-500">{p.countries.slice(0, 6).map((c) => flag(c)).join(" ")}{p.countries.length > 6 ? ` +${p.countries.length - 6}` : ""}</p>}
+              {p.team && <p className="mt-2 text-sm text-black">{p.team}</p>}
+              {p.countries.length > 0 && <p className="mt-1 text-sm text-black">{p.countries.slice(0, 6).map((c) => flag(c)).join(" ")}{p.countries.length > 6 ? ` +${p.countries.length - 6}` : ""}</p>}
             </Link>
           </li>
         ))}
       </ul>
       {total === 0 && (
-        <p className="mt-6 rounded-xl bg-slate-100 p-4 text-center text-slate-600">
-          {filtered ? "No members match your search." : "No members yet."} <Link href="/me" className="text-brand-dark underline">Create or edit your profile</Link> to appear here.
+        <p className="mt-6 rounded-xl bg-white p-4 text-center text-black">
+          {filtered ? "No members match your search." : "No members yet."} <Link href="/me" className="text-black underline">Create or edit your profile</Link> to appear here.
         </p>
       )}
     </main>

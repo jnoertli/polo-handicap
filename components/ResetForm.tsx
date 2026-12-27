@@ -26,7 +26,7 @@ export default function ResetForm({ mode, token = "" }: { mode: "forgot" | "rese
     setMsg({ ok: false, text: data?.error ?? "Connection failed. Please try again." }); setBusy(false);
   }
 
-  const input = "mt-1 w-full rounded-xl border border-slate-200 bg-white px-4 py-3 outline-none focus:border-brand focus:ring-2 focus:ring-brand/20";
+  const input = "mt-1 w-full rounded-xl border border-black bg-white px-4 py-3 outline-none focus:border-brand focus:ring-2 focus:ring-brand/20";
   return (
     <form onSubmit={submit} className="mx-auto mt-6 w-full max-w-sm space-y-4 text-left">
       {forgot ? (
@@ -36,12 +36,12 @@ export default function ResetForm({ mode, token = "" }: { mode: "forgot" | "rese
       ) : (
         <label className="block text-sm font-medium">New password
           <input type="password" required minLength={10} autoComplete="new-password" value={value} onChange={(e) => setValue(e.target.value)} className={input} />
-          <span className="mt-1 block text-xs font-normal text-slate-500">At least 10 characters.</span>
+          <span className="mt-1 block text-xs font-normal text-black">At least 10 characters.</span>
         </label>
       )}
-      {msg && <p role="status" className={`rounded-xl px-4 py-2 text-sm ${msg.ok ? "bg-emerald-50 text-emerald-800" : "bg-red-50 text-red-800"}`}>{msg.text}</p>}
-      <button disabled={busy} className="w-full rounded-full bg-brand px-6 py-3 font-semibold text-white hover:bg-brand-dark disabled:opacity-50">{busy ? "…" : forgot ? "Send reset link" : "Set new password"}</button>
-      <p className="text-center text-sm"><Link href="/login" className="text-brand-dark underline">Back to log in</Link></p>
+      {msg && <p role="status" className={`rounded-xl px-4 py-2 text-sm ${msg.ok ? "border border-black bg-white text-black" : "border-2 border-black bg-white text-black"}`}><b>{msg.ok ? "✓ " : "! "}</b>{msg.text}</p>}
+      <button disabled={busy} className="w-full rounded-full bg-brand px-6 py-3 font-semibold text-white hover:bg-black disabled:opacity-50">{busy ? "…" : forgot ? "Send reset link" : "Set new password"}</button>
+      <p className="text-center text-sm"><Link href="/login" className="text-black underline">Back to log in</Link></p>
     </form>
   );
 }

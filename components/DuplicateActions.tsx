@@ -15,9 +15,9 @@ export default function DuplicateActions({ id }: { id: number }) {
   }
   return (
     <div className="mt-3 flex flex-wrap items-center gap-3">
-      <button disabled={busy} onClick={() => go("same")} className="rounded-xl bg-brand px-4 py-2 font-semibold text-white hover:bg-brand-dark disabled:opacity-50">Same person: merge</button>
-      <button disabled={busy} onClick={() => go("distinct")} className="rounded-xl border border-slate-300 bg-white px-4 py-2 font-medium disabled:opacity-50">Different people</button>
-      {err && <span role="alert" className="text-sm text-red-700">{err}</span>}
+      <button disabled={busy} onClick={() => go("same")} className="rounded-xl bg-brand px-4 py-2 font-semibold text-white hover:bg-black disabled:opacity-50">Same person: merge</button>
+      <button disabled={busy} onClick={() => go("distinct")} className="rounded-xl border border-black bg-white px-4 py-2 font-medium disabled:opacity-50">Different people</button>
+      {err && <span role="alert" className="text-sm text-black">{err}</span>}
     </div>
   );
 }
@@ -36,8 +36,8 @@ export function ScanButton() {
   }
   return (
     <div className="mt-4 flex flex-wrap items-center gap-3">
-      <button disabled={busy} onClick={go} className="rounded-xl border border-slate-300 bg-white px-4 py-2 font-medium disabled:opacity-50">Scan all players for possible duplicates</button>
-      {msg && <span className="text-sm text-slate-600">{msg}</span>}
+      <button disabled={busy} onClick={go} className="rounded-xl border border-black bg-white px-4 py-2 font-medium disabled:opacity-50">Scan all players for possible duplicates</button>
+      {msg && <span className="text-sm text-black">{msg}</span>}
     </div>
   );
 }

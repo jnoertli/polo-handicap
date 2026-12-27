@@ -16,8 +16,8 @@ export default function PendingActions({ id }: { id: number }) {
   return (
     <div className="mt-3 flex items-center gap-3">
       <button disabled={busy} onClick={() => act("approve")} className="rounded-lg bg-brand px-3 py-1.5 text-sm font-semibold text-white disabled:opacity-50">Approve and import</button>
-      <button disabled={busy} onClick={() => act("reject")} className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm disabled:opacity-50">Reject</button>
-      {msg && <span className="text-sm text-slate-600">{msg}</span>}
+      <button disabled={busy} onClick={() => act("reject")} className="rounded-lg border border-black bg-white px-3 py-1.5 text-sm disabled:opacity-50">Reject</button>
+      {msg && <span className="text-sm text-black">{msg}</span>}
     </div>
   );
 }

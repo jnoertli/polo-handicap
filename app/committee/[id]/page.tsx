@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { Wordmark } from "@/components/Logo";
 import AccountNav from "@/components/AccountNav";
 import Footer from "@/components/Footer";
+import Banner from "@/components/Banner";
 import { browseCommittee, clubKey, getCommitteeOverview, PAGE_SIZE } from "@/lib/browse";
 import { CATEGORY_LABEL, displayName, flag, formatHcp } from "@/lib/text";
 import { getUser } from "@/lib/user-auth";
@@ -46,65 +47,65 @@ export default async function CommitteePage({ params, searchParams }: { params: 
         <Link href="/" className="text-2xl"><Wordmark /></Link>
         <AccountNav next={here} />
       </div>
-      <p className="mt-8 text-sm"><Link href="/committees" className="text-brand-dark underline">← All countries</Link></p>
-      <h1 className="mt-2 text-3xl font-semibold">{flag(c.countryCode)} {c.abbreviation || c.country}</h1>
-      <p className="text-slate-500">{c.name}</p>
-      <p className="mt-3 text-sm text-slate-700">
+      <p className="mt-8 text-sm"><Link href="/committees" className="text-black underline">← All countries</Link></p>
+      <Banner className="mt-2"><h1 className="text-3xl font-semibold text-white">{flag(c.countryCode)} {c.abbreviation || c.country}</h1>
+      <p className="text-white">{c.name}</p>
+      <p className="mt-3 text-sm text-white">
         {ov.playerCount.toLocaleString("en")} {ov.playerCount === 1 ? "player" : "players"}{ov.listDate && <> · list from {fmt(ov.listDate)}</>}
-        {c.website && <> · <a href={c.website} target="_blank" rel="noopener noreferrer nofollow" className="text-brand-dark underline">website</a></>}
-      </p>
+        {c.website && <> · <a href={c.website} target="_blank" rel="noopener noreferrer nofollow" className="text-white underline">website</a></>}
+      </p></Banner>
 
       <h2 className="mt-8 text-xl font-semibold">Clubs</h2>
-      {ov.clubs.length === 0 ? <p className="mt-2 text-sm text-slate-500">This list names no clubs.</p> : (
+      {ov.clubs.length === 0 ? <p className="mt-2 text-sm text-black">This list names no clubs.</p> : (
         <ul className="mt-3 flex flex-wrap gap-2">
           {ov.clubs.map((x) => (
             <li key={x.key}>
               <Link href={authed ? `${here}?club=${encodeURIComponent(x.label)}` : `/login?next=${encodeURIComponent(here)}`}
-                className={`inline-block rounded-full border px-3 py-1 text-sm ${selClub?.key === x.key ? "border-brand bg-brand text-white" : "border-slate-200 bg-white text-slate-800 hover:border-brand"}`}>
-                {x.label} <span className={selClub?.key === x.key ? "text-white/80" : "text-slate-400"}>{x.count}</span>
+                className={`inline-block rounded-full border px-3 py-1 text-sm ${selClub?.key === x.key ? "border-brand bg-brand text-white" : "border-black bg-white text-black hover:border-brand"}`}>
+                {x.label} <span className={selClub?.key === x.key ? "text-white/80" : "text-black"}>{x.count}</span>
               </Link>
             </li>
           ))}
         </ul>
       )}
-      {ov.withoutClub > 0 && ov.clubs.length > 0 && <p className="mt-2 text-xs text-slate-400">{ov.withoutClub.toLocaleString("en")} {ov.withoutClub === 1 ? "player" : "players"} without a club in this list.</p>}
+      {ov.withoutClub > 0 && ov.clubs.length > 0 && <p className="mt-2 text-xs text-black">{ov.withoutClub.toLocaleString("en")} {ov.withoutClub === 1 ? "player" : "players"} without a club in this list.</p>}
 
       <h2 className="mt-10 text-xl font-semibold">Players</h2>
       {!result ? (
-        <p className="mt-3 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900">
+        <p className="mt-3 rounded-xl border border-brand bg-white px-4 py-3 text-sm text-black">
           🔒 <Link href={`/register?next=${encodeURIComponent(here)}`} className="font-semibold underline">Sign up free</Link> or{" "}
           <Link href={`/login?next=${encodeURIComponent(here)}`} className="font-semibold underline">log in</Link> to browse the players of this committee with their handicaps.
         </p>
       ) : (
         <>
-          <form method="get" className="mt-3 grid grid-cols-2 gap-2 rounded-2xl border border-slate-200 bg-white p-3 text-sm sm:grid-cols-6">
-            <input name="q" defaultValue={q} placeholder="Name" className="col-span-2 rounded-lg border border-slate-300 px-3 py-2 sm:col-span-2" />
-            <select name="club" defaultValue={selClub?.label ?? ""} className="col-span-2 rounded-lg border border-slate-300 px-2 py-2 sm:col-span-2">
+          <form method="get" className="mt-3 grid grid-cols-2 gap-2 rounded-2xl border border-black bg-white p-3 text-sm sm:grid-cols-6">
+            <input name="q" defaultValue={q} placeholder="Name" className="col-span-2 rounded-lg border border-black px-3 py-2 sm:col-span-2" />
+            <select name="club" defaultValue={selClub?.label ?? ""} className="col-span-2 rounded-lg border border-black px-2 py-2 sm:col-span-2">
               <option value="">All clubs</option>
               {ov.clubs.map((x) => <option key={x.key} value={x.label}>{x.label} ({x.count})</option>)}
             </select>
-            <select name="cat" defaultValue={cat} className="col-span-2 rounded-lg border border-slate-300 px-2 py-2 sm:col-span-2">
+            <select name="cat" defaultValue={cat} className="col-span-2 rounded-lg border border-black px-2 py-2 sm:col-span-2">
               <option value="">All categories</option>
               {ov.categories.map((k) => <option key={k} value={k}>{CATEGORY_LABEL[k] || "Handicap"}</option>)}
             </select>
-            <input name="min" defaultValue={min} inputMode="decimal" placeholder="Handicap from" className="rounded-lg border border-slate-300 px-3 py-2" />
-            <input name="max" defaultValue={max} inputMode="decimal" placeholder="to" className="rounded-lg border border-slate-300 px-3 py-2" />
-            <select name="sort" defaultValue={sort} className="col-span-2 rounded-lg border border-slate-300 px-2 py-2">
+            <input name="min" defaultValue={min} inputMode="decimal" placeholder="Handicap from" className="rounded-lg border border-black px-3 py-2" />
+            <input name="max" defaultValue={max} inputMode="decimal" placeholder="to" className="rounded-lg border border-black px-3 py-2" />
+            <select name="sort" defaultValue={sort} className="col-span-2 rounded-lg border border-black px-2 py-2">
               <option value="name">Sort by name</option>
               <option value="high">Highest handicap first</option>
               <option value="low">Lowest handicap first</option>
             </select>
             <button className="col-span-2 rounded-lg bg-brand px-3 py-2 font-semibold text-white">Apply</button>
           </form>
-          <p className="mt-3 text-sm text-slate-600">
-            {result.total.toLocaleString("en")} {result.total === 1 ? "player" : "players"}{filtered && <> · <Link href={here} className="text-brand-dark underline">clear filters</Link></>}
+          <p className="mt-3 text-sm text-black">
+            {result.total.toLocaleString("en")} {result.total === 1 ? "player" : "players"}{filtered && <> · <Link href={here} className="text-black underline">clear filters</Link></>}
           </p>
-          <ul className="mt-2 divide-y divide-slate-100 rounded-2xl border border-slate-200 bg-white">
+          <ul className="mt-2 divide-y divide-black rounded-2xl border border-black bg-white">
             {result.rows.map((r) => (
               <li key={r.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-3">
                 <div className="min-w-0">
-                  <Link href={`/player/${r.id}`} className="font-medium text-slate-900 hover:underline">{displayName(r.name)}</Link>
-                  <p className="truncate text-xs text-slate-500">
+                  <Link href={`/player/${r.id}`} className="font-medium text-black hover:underline">{displayName(r.name)}</Link>
+                  <p className="truncate text-xs text-black">
                     {r.club ?? "no club"}{ov.listDate && r.listDate < ov.listDate && <> · list as of {fmt(r.listDate)}</>}
                   </p>
                 </div>
@@ -112,19 +113,19 @@ export default async function CommitteePage({ params, searchParams }: { params: 
                   {r.handicaps.map((h) => (
                     <span key={h.category} className="whitespace-nowrap">
                       <span className="text-lg font-bold text-brand">{formatHcp(h.value, h.status)}</span>
-                      {(CATEGORY_LABEL[h.category] || h.temporary) && <span className="ml-1 text-xs text-slate-500">{[CATEGORY_LABEL[h.category], h.temporary ? "temporary" : ""].filter(Boolean).join(" · ")}</span>}
+                      {(CATEGORY_LABEL[h.category] || h.temporary) && <span className="ml-1 text-xs text-black">{[CATEGORY_LABEL[h.category], h.temporary ? "temporary" : ""].filter(Boolean).join(" · ")}</span>}
                     </span>
                   ))}
                 </div>
               </li>
             ))}
-            {result.rows.length === 0 && <li className="px-4 py-6 text-center text-sm text-slate-500">No players match.</li>}
+            {result.rows.length === 0 && <li className="px-4 py-6 text-center text-sm text-black">No players match.</li>}
           </ul>
           {result.pages > 1 && (
             <nav className="mt-4 flex items-center justify-between text-sm">
-              {result.page > 1 ? <Link href={qs({ page: String(result.page - 1) })} className="rounded-full border border-slate-300 bg-white px-4 py-1.5">← Previous</Link> : <span />}
-              <span className="text-slate-500">Page {result.page} of {result.pages} · {PAGE_SIZE} per page</span>
-              {result.page < result.pages ? <Link href={qs({ page: String(result.page + 1) })} className="rounded-full border border-slate-300 bg-white px-4 py-1.5">Next →</Link> : <span />}
+              {result.page > 1 ? <Link href={qs({ page: String(result.page - 1) })} className="rounded-full border border-black bg-white px-4 py-1.5">← Previous</Link> : <span />}
+              <span className="text-black">Page {result.page} of {result.pages} · {PAGE_SIZE} per page</span>
+              {result.page < result.pages ? <Link href={qs({ page: String(result.page + 1) })} className="rounded-full border border-black bg-white px-4 py-1.5">Next →</Link> : <span />}
             </nav>
           )}
         </>

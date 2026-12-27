@@ -37,11 +37,11 @@ export default function SafeMerge() {
   const toggle = (id: number) => setSel((s) => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n; });
 
   return (
-    <section className="mt-4 rounded-2xl border border-slate-200 bg-white p-4">
+    <section className="mt-4 rounded-2xl border border-black bg-white p-4">
       <h2 className="font-semibold">Merge safe pairs</h2>
-      <p className="mt-1 text-sm text-slate-600">Two levels. <b>Strong</b>: same birth year and a shared club. <b>Probable</b>: no birth year on one or both sides (for example lists without birth dates), but the name is the same or only a name part is missing, the first name is equal, nothing contradicts, and no third player has a related name (so no possible father or son). Strong pairs are ticked, probable pairs are not: you decide.</p>
-      <button disabled={busy} onClick={preview} className="mt-3 rounded-xl border border-slate-300 bg-white px-4 py-2 font-medium disabled:opacity-50">{busy && !pairs ? "Searching…" : "Find safe pairs"}</button>
-      {msg && <p role="status" className={`mt-3 rounded-xl px-4 py-2 text-sm ${msg.ok ? "bg-emerald-50 text-emerald-800" : "bg-red-50 text-red-800"}`}>{msg.text}</p>}
+      <p className="mt-1 text-sm text-black">Two levels. <b>Strong</b>: same birth year and a shared club. <b>Probable</b>: no birth year on one or both sides (for example lists without birth dates), but the name is the same or only a name part is missing, the first name is equal, nothing contradicts, and no third player has a related name (so no possible father or son). Strong pairs are ticked, probable pairs are not: you decide.</p>
+      <button disabled={busy} onClick={preview} className="mt-3 rounded-xl border border-black bg-white px-4 py-2 font-medium disabled:opacity-50">{busy && !pairs ? "Searching…" : "Find safe pairs"}</button>
+      {msg && <p role="status" className={`mt-3 rounded-xl px-4 py-2 text-sm ${msg.ok ? "border border-black bg-white text-black" : "border border-black bg-white text-black"}`}>{msg.text}</p>}
       {pairs && (
         <div className="mt-4">
           <p className="text-sm"><b>{pairs.length}</b> of {pending} open pairs are safe.{pairs.length === 0 ? " Nothing to merge automatically; the rest needs a look by hand." : ""}</p>
@@ -52,22 +52,22 @@ export default function SafeMerge() {
                 <button className="underline" onClick={() => setSel(new Set(pairs.map((p) => p.id)))}>Select all ({pairs.length})</button>
                 <button className="underline" onClick={() => setSel(new Set())}>Select none</button>
               </div>
-              <ul className="mt-2 max-h-96 divide-y divide-slate-100 overflow-auto rounded-xl border border-slate-200 text-sm">
+              <ul className="mt-2 max-h-96 divide-y divide-black overflow-auto rounded-xl border border-black text-sm">
                 {pairs.map((p) => (
                   <li key={p.id} className="px-3 py-2">
                     <label className="flex items-start gap-2">
                       <input type="checkbox" className="mt-1" checked={sel.has(p.id)} onChange={() => toggle(p.id)} />
                       <span>
-                        <span className={`mr-2 rounded px-1.5 py-0.5 text-xs font-semibold ${p.tier === "strong" ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-900"}`}>{p.tier}</span><b>{p.players[0].name}</b> <span className="text-slate-500">≡</span> <b>{p.players[1].name}</b>
-                        <span className="block text-xs text-slate-500">{p.reasons.join(" · ")}</span>
-                        {p.note && <span className="block text-xs text-amber-800">{p.note}</span>}
-                        <span className="block text-xs text-slate-600">{p.players.map((pl) => `#${pl.id}: ${pl.handicaps.map((h) => `${h.label}${h.club ? ` (${h.club})` : ""}`).join(", ") || "no handicaps"}`).join("  |  ")}</span>
+                        <span className={`mr-2 rounded px-1.5 py-0.5 text-xs font-semibold ${p.tier === "strong" ? "border border-black bg-white text-black" : "border border-brand bg-white text-black"}`}>{p.tier}</span><b>{p.players[0].name}</b> <span className="text-black">≡</span> <b>{p.players[1].name}</b>
+                        <span className="block text-xs text-black">{p.reasons.join(" · ")}</span>
+                        {p.note && <span className="block text-xs text-black">{p.note}</span>}
+                        <span className="block text-xs text-black">{p.players.map((pl) => `#${pl.id}: ${pl.handicaps.map((h) => `${h.label}${h.club ? ` (${h.club})` : ""}`).join(", ") || "no handicaps"}`).join("  |  ")}</span>
                       </span>
                     </label>
                   </li>
                 ))}
               </ul>
-              <button disabled={busy || sel.size === 0} onClick={merge} className="mt-3 rounded-xl bg-brand px-4 py-2 font-semibold text-white hover:bg-brand-dark disabled:opacity-50">{busy ? "Merging…" : `Merge ${sel.size} selected pair${sel.size === 1 ? "" : "s"}`}</button>
+              <button disabled={busy || sel.size === 0} onClick={merge} className="mt-3 rounded-xl bg-brand px-4 py-2 font-semibold text-white hover:bg-black disabled:opacity-50">{busy ? "Merging…" : `Merge ${sel.size} selected pair${sel.size === 1 ? "" : "s"}`}</button>
             </>
           )}
         </div>

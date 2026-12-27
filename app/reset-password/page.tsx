@@ -14,7 +14,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
       <Link href="/" className="text-2xl"><Wordmark /></Link>
       <h1 className="mt-10 text-3xl font-semibold">Choose a new password</h1>
       {valid ? <ResetForm mode="reset" token={token} /> : (
-        <p className="mx-auto mt-6 max-w-sm rounded-xl bg-amber-50 p-4 text-amber-900">This link is not valid. <Link href="/forgot-password" className="underline">Request a new one</Link>.</p>
+        <p className="mx-auto mt-6 max-w-sm rounded-xl border border-brand bg-white p-4 text-black">This link is not valid. <Link href="/forgot-password" className="underline">Request a new one</Link>.</p>
       )}
     </main>
   );

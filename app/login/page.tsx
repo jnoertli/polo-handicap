@@ -16,7 +16,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ n
       <Link href="/" className="text-2xl"><Wordmark /></Link>
       <h1 className="mt-10 text-3xl font-semibold">Log in</h1>
       
-      {userAuthEnabled() ? <AuthForm mode="login" next={next} /> : <p className="mt-6 rounded-xl bg-amber-50 p-4 text-amber-900">Accounts are not available yet.</p>}
+      {userAuthEnabled() ? <AuthForm mode="login" next={next} /> : <p className="mt-6 rounded-xl border border-brand bg-white p-4 text-black">Accounts are not available yet.</p>}
     </main>
   );
 }

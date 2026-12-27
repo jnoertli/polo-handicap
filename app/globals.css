@@ -10,3 +10,24 @@ h1, h2 {
   font-family: "Adelle", "Roboto Slab", Rockwell, Georgia, serif;
   font-weight: 700;
 }
+h1, h2 {
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+/* Kleine Titel: Buenos Aires SemiBold in Versalien (Ersatz: Jost 600) */
+h3, th, dt {
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+[data-admin] h1, [data-admin] h2, [data-admin] h3, [data-admin] th, [data-admin] dt {
+  text-transform: none;
+  letter-spacing: normal;
+}
+select, input, textarea {
+  background-color: #ffffff;
+}
+::placeholder {
+  color: #000000;
+  opacity: 0.55;
+}

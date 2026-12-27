@@ -44,34 +44,34 @@ export default async function UpdatePage({ searchParams }: { searchParams: Promi
     <main className="mx-auto max-w-4xl px-4 pb-16 pt-6">
       <Link href="/" className="text-2xl"><Wordmark /></Link>
       <h1 className="mt-8 text-2xl font-semibold">Quick update</h1>
-      <p className="mt-1 text-sm text-slate-600"><Link href="/admin" className="underline">← Import</Link> · Change one handicap of one player in one country, for example a mid-season change. It is saved as a small new list with its source and date. Nothing existing is overwritten.</p>
+      <p className="mt-1 text-sm text-black"><Link href="/admin" className="underline">← Import</Link> · Change one handicap of one player in one country, for example a mid-season change. It is saved as a small new list with its source and date. Nothing existing is overwritten.</p>
 
       <form className="mt-5 flex gap-2" action="/admin/update">
-        <input name="q" defaultValue={q} placeholder="Search a player by name…" className="min-w-0 flex-1 rounded-xl border border-slate-200 px-4 py-2" />
-        <button className="rounded-xl bg-slate-900 px-4 text-sm font-semibold text-white">Search</button>
+        <input name="q" defaultValue={q} placeholder="Search a player by name…" className="min-w-0 flex-1 rounded-xl border border-black px-4 py-2" />
+        <button className="rounded-xl bg-black px-4 text-sm font-semibold text-white">Search</button>
       </form>
       {q.length >= 2 && (
-        <ul className="mt-3 divide-y divide-slate-100 rounded-2xl border border-slate-200 bg-white text-sm">
+        <ul className="mt-3 divide-y divide-black rounded-2xl border border-black bg-white text-sm">
           {found.map((p) => (
             <li key={p.id} className="flex items-center justify-between gap-3 px-4 py-2">
-              <span><b>{displayName(p.fullName)}</b> <span className="text-slate-500">#{p.id} · {p._count.handicaps} handicaps{p.birthYear ? ` · born ${p.birthYear}` : ""}</span></span>
-              <Link href={`/admin/update?q=${encodeURIComponent(q)}&id=${p.id}`} className="text-brand-dark underline">Select</Link>
+              <span><b>{displayName(p.fullName)}</b> <span className="text-black">#{p.id} · {p._count.handicaps} handicaps{p.birthYear ? ` · born ${p.birthYear}` : ""}</span></span>
+              <Link href={`/admin/update?q=${encodeURIComponent(q)}&id=${p.id}`} className="text-black underline">Select</Link>
             </li>
           ))}
-          {found.length === 0 && <li className="px-4 py-3 text-slate-500">No player found.</li>}
+          {found.length === 0 && <li className="px-4 py-3 text-black">No player found.</li>}
         </ul>
       )}
 
       {player && (
-        <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-4">
-          <h2 className="text-lg font-semibold">{displayName(player.fullName)} <span className="text-sm font-normal text-slate-500">#{player.id} · born {player.birthYear ?? "unknown"}</span></h2>
+        <section className="mt-6 rounded-2xl border border-black bg-white p-4">
+          <h2 className="text-lg font-semibold">{displayName(player.fullName)} <span className="text-sm font-normal text-black">#{player.id} · born {player.birthYear ?? "unknown"}</span></h2>
           <QuickUpdateForm playerId={player.id} playerName={displayName(player.fullName)} committees={committees} />
         </section>
       )}
 
       <h2 className="mt-10 text-lg font-semibold">Recent manual updates</h2>
-      <p className="text-sm text-slate-600">“Undo” removes that player’s handicaps from the manual list; the earlier list stays as it was.</p>
-      <ul className="mt-3 divide-y divide-slate-100 rounded-2xl border border-slate-200 bg-white text-sm">
+      <p className="text-sm text-black">“Undo” removes that player’s handicaps from the manual list; the earlier list stays as it was.</p>
+      <ul className="mt-3 divide-y divide-black rounded-2xl border border-black bg-white text-sm">
         {recent.flatMap((l) => {
           const byPlayer = new Map<number, typeof l.handicaps>();
           for (const h of l.handicaps) byPlayer.set(h.playerId, [...(byPlayer.get(h.playerId) ?? []), h]);
@@ -79,13 +79,13 @@ export default async function UpdatePage({ searchParams }: { searchParams: Promi
             <li key={`${l.id}-${pid}`} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2">
               <span>
                 <b>{displayName(hs[0].player.fullName)}</b> · {l.committee.abbreviation || l.committee.country} · {hs.map((h) => `${CATEGORY_LABEL[h.category] ? CATEGORY_LABEL[h.category] + " " : ""}${formatHcp(h.value, h.status)}${h.temporary ? " (temp.)" : ""}`).join(", ")}
-                <span className="block text-xs text-slate-500">{l.sourceFile} · entered {l.importedAt.toISOString().slice(0, 16).replace("T", " ")}</span>
+                <span className="block text-xs text-black">{l.sourceFile} · entered {l.importedAt.toISOString().slice(0, 16).replace("T", " ")}</span>
               </span>
               <UndoQuickButton listId={l.id} playerId={pid} label={displayName(hs[0].player.fullName)} />
             </li>
           ));
         })}
-        {recent.length === 0 && <li className="px-4 py-3 text-slate-500">No manual updates yet.</li>}
+        {recent.length === 0 && <li className="px-4 py-3 text-black">No manual updates yet.</li>}
       </ul>
     </main>
   );

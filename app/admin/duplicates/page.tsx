@@ -31,17 +31,17 @@ export default async function DuplicatesPage() {
     <main className="mx-auto max-w-4xl px-4 pb-16 pt-6">
       <Link href="/" className="text-2xl"><Wordmark /></Link>
       <h1 className="mt-8 text-2xl font-semibold">Review duplicates</h1>
-      <p className="mt-1 text-sm text-slate-600"><Link href="/admin" className="underline">← Import</Link> · Entries with similar names are never merged automatically, and there is no bulk merge: the same name is not enough (father and son often share a name). Decide each pair, using club, country and handicaps.</p>
+      <p className="mt-1 text-sm text-black"><Link href="/admin" className="underline">← Import</Link> · Entries with similar names are never merged automatically, and there is no bulk merge: the same name is not enough (father and son often share a name). Decide each pair, using club, country and handicaps.</p>
       <ScanButton />
       <SafeMerge />
-      {cands.length === 0 && <p className="mt-6 rounded-xl bg-emerald-50 p-4 text-emerald-900">Nothing to review.</p>}
+      {cands.length === 0 && <p className="mt-6 rounded-xl border border-black bg-white p-4 text-black">Nothing to review.</p>}
       <div className="mt-6 space-y-6">
         {cands.map((c) => {
           const hints = fatherSonHints(c.playerA, c.playerB);
           return (
-          <section key={c.id} className={`rounded-2xl border bg-white p-4 ${hints.length ? "border-amber-400" : "border-slate-200"}`}>
-            {hints.length > 0 && <p className="mb-2 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900"><b>Possibly father and son:</b> {hints.join("; ")}. Probably two different people unless the data says otherwise.</p>}
-            <p className="text-xs text-slate-500">{c.reason}</p>
+          <section key={c.id} className={`rounded-2xl border bg-white p-4 ${hints.length ? "border-brand" : "border-black"}`}>
+            {hints.length > 0 && <p className="mb-2 rounded-lg border border-brand bg-white px-3 py-2 text-sm text-black"><b>Possibly father and son:</b> {hints.join("; ")}. Probably two different people unless the data says otherwise.</p>}
+            <p className="text-xs text-black">{c.reason}</p>
             <DuplicatePair candidateId={c.id} players={[c.playerA, c.playerB].map((p) => ({
               id: p.id, name: displayName(p.fullName), born: String(p.birthYear ?? "unknown"), nationality: p.nationality ?? "unknown",
               handicaps: p.handicaps.map((h) => ({

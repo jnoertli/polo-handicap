@@ -38,28 +38,28 @@ export default function DuplicatePair({ candidateId, players }: { candidateId: n
               onDragOver={(e) => { e.preventDefault(); setOver(p.id); }}
               onDragLeave={() => setOver((o) => (o === p.id ? null : o))}
               onDrop={(e) => { e.preventDefault(); setOver(null); const id = Number(e.dataTransfer.getData("text/plain")); if (id && other.handicaps.some((h) => h.id === id)) move(id, p.id); }}
-              className={`rounded-xl p-2 transition-colors ${over === p.id ? "bg-amber-50 outline-dashed outline-2 outline-amber-400" : ""}`}>
+              className={`rounded-xl p-2 transition-colors ${over === p.id ? "border border-brand bg-white outline-dashed outline-2 outline-brand" : ""}`}>
               <p className="font-semibold"><Link href={`/player/${p.id}`} className="hover:underline">{p.name}</Link></p>
-              <p className="text-sm text-slate-500">Born: {p.born} · Nationality: {p.nationality}</p>
+              <p className="text-sm text-black">Born: {p.born} · Nationality: {p.nationality}</p>
               <ul className="mt-2 min-h-8 space-y-1 text-sm">
                 {p.handicaps.map((h) => (
                   <li key={h.id} draggable={!busy} onDragStart={(e) => e.dataTransfer.setData("text/plain", String(h.id))}
-                    className="flex cursor-grab items-start justify-between gap-2 rounded-lg border border-slate-200 bg-white px-2 py-1 active:cursor-grabbing">
-                    <span><span aria-hidden className="mr-1 text-slate-400">⠿</span><b>{h.label}</b><span className="text-slate-500"> · {h.detail}</span></span>
+                    className="flex cursor-grab items-start justify-between gap-2 rounded-lg border border-black bg-white px-2 py-1 active:cursor-grabbing">
+                    <span><span aria-hidden className="mr-1 text-black">⠿</span><b>{h.label}</b><span className="text-black"> · {h.detail}</span></span>
                     <span className="flex shrink-0 flex-col items-end gap-0.5">
-                      <button type="button" disabled={busy} onClick={() => move(h.id, other.id)} title={`Move to ${other.name}`} className="text-xs text-slate-600 underline disabled:opacity-40">move {i === 0 ? "→" : "←"}</button>
-                      <button type="button" disabled={busy} onClick={() => remove(h)} title="Delete this handicap" className="text-xs text-red-700 underline disabled:opacity-40">delete</button>
+                      <button type="button" disabled={busy} onClick={() => move(h.id, other.id)} title={`Move to ${other.name}`} className="text-xs text-black underline disabled:opacity-40">move {i === 0 ? "→" : "←"}</button>
+                      <button type="button" disabled={busy} onClick={() => remove(h)} title="Delete this handicap" className="text-xs text-black underline disabled:opacity-40">delete</button>
                     </span>
                   </li>
                 ))}
-                {p.handicaps.length === 0 && <li className="text-slate-400">No handicaps. Drop one here.</li>}
+                {p.handicaps.length === 0 && <li className="text-black">No handicaps. Drop one here.</li>}
               </ul>
             </div>
           );
         })}
       </div>
-      <p className="mt-1 text-xs text-slate-500">Wrongly assigned? Drag a handicap onto the other person (or use “move”). Moving only changes who the handicap belongs to; source, list and date stay. “delete” removes the handicap permanently.</p>
-      {err && <p role="alert" className="mt-1 text-sm text-red-700">{err}</p>}
+      <p className="mt-1 text-xs text-black">Wrongly assigned? Drag a handicap onto the other person (or use “move”). Moving only changes who the handicap belongs to; source, list and date stay. “delete” removes the handicap permanently.</p>
+      {err && <p role="alert" className="mt-1 text-sm text-black">{err}</p>}
     </div>
   );
 }

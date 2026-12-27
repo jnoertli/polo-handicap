@@ -64,26 +64,26 @@ export default function ProfileForm({ initial, countries, profileId, photoVersio
     } catch { setMsg({ ok: false, text: "This picture could not be read. Please choose a JPG or PNG." }); }
   }
 
-  const input = "mt-1 w-full rounded-xl border border-slate-200 bg-white px-4 py-3 outline-none focus:border-brand focus:ring-2 focus:ring-brand/20";
+  const input = "mt-1 w-full rounded-xl border border-black bg-white px-4 py-3 outline-none focus:border-brand focus:ring-2 focus:ring-brand/20";
   return (
     <form onSubmit={save} className="mx-auto mt-6 w-full max-w-lg space-y-5 text-left">
       <div className="flex items-center gap-4">
         {preview ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={preview} alt="Your profile picture" width={80} height={80} className="h-20 w-20 rounded-full border border-slate-200 object-cover" />
+          <img src={preview} alt="Your profile picture" width={80} height={80} className="h-20 w-20 rounded-full border border-black object-cover" />
         ) : (
-          <span aria-hidden className="flex h-20 w-20 items-center justify-center rounded-full border border-dashed border-slate-300 text-2xl text-slate-400">+</span>
+          <span aria-hidden className="flex h-20 w-20 items-center justify-center rounded-full border border-dashed border-black text-2xl text-black">+</span>
         )}
         <div className="text-sm">
-          <p className="font-medium">Profile picture <span className="font-normal text-slate-500">(optional)</span></p>
+          <p className="font-medium">Profile picture <span className="font-normal text-black">(optional)</span></p>
           <div className="mt-1 flex flex-wrap items-center gap-3">
-            <label className="cursor-pointer rounded-full border border-slate-200 bg-white px-4 py-1.5 font-medium text-slate-700 hover:border-brand">
+            <label className="cursor-pointer rounded-full border border-black bg-white px-4 py-1.5 font-medium text-black hover:border-brand">
               {preview ? "Change picture" : "Upload picture"}
               <input type="file" accept="image/jpeg,image/png,image/webp" onChange={pickPhoto} className="sr-only" />
             </label>
-            {preview && <button type="button" onClick={() => { setPhoto("remove"); setPreview(null); }} className="text-slate-500 underline hover:text-red-700">Remove</button>}
+            {preview && <button type="button" onClick={() => { setPhoto("remove"); setPreview(null); }} className="text-black underline hover:text-brand">Remove</button>}
           </div>
-          <p className="mt-1 text-xs text-slate-500">Visible only to logged-in members. Saved when you press “Save profile”.</p>
+          <p className="mt-1 text-xs text-black">Visible only to logged-in members. Saved when you press “Save profile”.</p>
         </div>
       </div>
 
@@ -96,7 +96,7 @@ export default function ProfileForm({ initial, countries, profileId, photoVersio
         <div className="mt-1 flex flex-wrap gap-2">
           {([["PLAYER", "Player"], ["OTHER", "Other"]] as const).map(([k, l]) => (
             <button key={k} type="button" aria-pressed={f.kind === k} onClick={() => set("kind", k)}
-              className={`rounded-full border px-4 py-2 text-sm font-medium ${f.kind === k ? "border-brand bg-brand text-white" : "border-slate-200 bg-white text-slate-700 hover:border-brand"}`}>{l}</button>
+              className={`rounded-full border px-4 py-2 text-sm font-medium ${f.kind === k ? "border-brand bg-brand text-white" : "border-black bg-white text-black hover:border-brand"}`}>{l}</button>
           ))}
         </div>
       </fieldset>
@@ -107,7 +107,7 @@ export default function ProfileForm({ initial, countries, profileId, photoVersio
           <div className="mt-1 flex flex-wrap gap-2">
             {([["PROFESSIONAL", "Professional"], ["PATRON", "Patron / Amateur"]] as const).map(([k, l]) => (
               <button key={k} type="button" aria-pressed={f.role === k} onClick={() => set("role", f.role === k ? null : k)}
-                className={`rounded-full border px-4 py-2 text-sm font-medium ${f.role === k ? "border-brand bg-brand text-white" : "border-slate-200 bg-white text-slate-700 hover:border-brand"}`}>{l}</button>
+                className={`rounded-full border px-4 py-2 text-sm font-medium ${f.role === k ? "border-brand bg-brand text-white" : "border-black bg-white text-black hover:border-brand"}`}>{l}</button>
             ))}
           </div>
         </fieldset>
@@ -123,18 +123,18 @@ export default function ProfileForm({ initial, countries, profileId, photoVersio
       <div>
         <p className="text-sm font-medium">{f.kind === "PLAYER" ? "Countries where I play polo" : "Countries where I’m active in polo"}</p>
         <div className="mt-1 flex gap-2">
-          <select value={pick} onChange={(e) => setPick(e.target.value)} className="min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-3 py-3" aria-label="Add a country">
+          <select value={pick} onChange={(e) => setPick(e.target.value)} className="min-w-0 flex-1 rounded-xl border border-black bg-white px-3 py-3" aria-label="Add a country">
             <option value="">Add a country…</option>
             {countries.filter((c) => !f.countries.includes(c.code)).map((c) => <option key={c.code} value={c.code}>{flag(c.code)} {c.name}</option>)}
           </select>
           <button type="button" disabled={!pick} onClick={() => { set("countries", [...f.countries, pick]); setPick(""); }}
-            className="rounded-xl bg-slate-900 px-4 text-sm font-semibold text-white disabled:opacity-40">Add</button>
+            className="rounded-xl bg-black px-4 text-sm font-semibold text-white disabled:opacity-40">Add</button>
         </div>
         <ul className="mt-2 flex flex-wrap gap-2">
           {f.countries.map((c) => (
-            <li key={c} className="flex items-center gap-1 rounded-full border border-slate-200 bg-white py-1 pl-3 pr-1 text-sm">
+            <li key={c} className="flex items-center gap-1 rounded-full border border-black bg-white py-1 pl-3 pr-1 text-sm">
               {flag(c)} {names.get(c) ?? c}
-              <button type="button" aria-label={`Remove ${names.get(c) ?? c}`} onClick={() => set("countries", f.countries.filter((x) => x !== c))} className="rounded-full px-2 text-slate-500 hover:bg-slate-100">×</button>
+              <button type="button" aria-label={`Remove ${names.get(c) ?? c}`} onClick={() => set("countries", f.countries.filter((x) => x !== c))} className="rounded-full px-2 text-black hover:bg-white">×</button>
             </li>
           ))}
         </ul>
@@ -143,24 +143,24 @@ export default function ProfileForm({ initial, countries, profileId, photoVersio
       <label className="block text-sm font-medium">{f.kind === "PLAYER" ? "Team" : "Team / organisation"}
         <input maxLength={80} value={f.team} onChange={(e) => set("team", e.target.value)} placeholder="e.g. your team or club" className={input} />
       </label>
-      <label className="block text-sm font-medium">About me <span className="font-normal text-slate-500">(optional)</span>
+      <label className="block text-sm font-medium">About me <span className="font-normal text-black">(optional)</span>
         <textarea maxLength={600} rows={4} value={f.bio} onChange={(e) => set("bio", e.target.value)} className={input} />
       </label>
-      <label className="block text-sm font-medium">How others can reach me <span className="font-normal text-slate-500">(optional, e.g. Instagram or email)</span>
+      <label className="block text-sm font-medium">How others can reach me <span className="font-normal text-black">(optional, e.g. Instagram or email)</span>
         <input maxLength={120} value={f.contact} onChange={(e) => set("contact", e.target.value)} className={input} />
       </label>
-      <label className="block text-sm font-medium">Phone number <span className="font-normal text-slate-500">(optional, with country code, e.g. +41 79 123 45 67 – to connect via WhatsApp)</span>
+      <label className="block text-sm font-medium">Phone number <span className="font-normal text-black">(optional, with country code, e.g. +41 79 123 45 67 – to connect via WhatsApp)</span>
         <input type="tel" inputMode="tel" autoComplete="tel" maxLength={30} value={f.phone} onChange={(e) => set("phone", e.target.value)} placeholder="+41 79 123 45 67" className={input} />
-        <span className="mt-1 block text-xs font-normal text-slate-500">Visible only to logged-in members.</span>
+        <span className="mt-1 block text-xs font-normal text-black">Visible only to logged-in members.</span>
       </label>
-      <label className="flex items-start gap-2 text-sm text-slate-600">
+      <label className="flex items-start gap-2 text-sm text-black">
         <input type="checkbox" checked={f.listed} onChange={(e) => set("listed", e.target.checked)} className="mt-1" />
         <span>Show my profile in the member directory. Profiles are only visible to logged-in members.</span>
       </label>
 
-      {msg && <p role="status" className={`rounded-xl px-4 py-2 text-sm ${msg.ok ? "bg-emerald-50 text-emerald-800" : "bg-red-50 text-red-800"}`}>{msg.text}</p>}
-      <button disabled={busy} className="w-full rounded-full bg-brand px-6 py-3 font-semibold text-white hover:bg-brand-dark disabled:opacity-50">{busy ? "…" : "Save profile"}</button>
-      <p className="pt-4 text-center text-sm"><button type="button" onClick={remove} className="text-slate-500 underline hover:text-red-700">Delete my account</button></p>
+      {msg && <p role="status" className={`rounded-xl px-4 py-2 text-sm ${msg.ok ? "border border-black bg-white text-black" : "border-2 border-black bg-white text-black"}`}><b>{msg.ok ? "✓ " : "! "}</b>{msg.text}</p>}
+      <button disabled={busy} className="w-full rounded-full bg-brand px-6 py-3 font-semibold text-white hover:bg-black disabled:opacity-50">{busy ? "…" : "Save profile"}</button>
+      <p className="pt-4 text-center text-sm"><button type="button" onClick={remove} className="text-black underline hover:text-brand">Delete my account</button></p>
     </form>
   );
 }

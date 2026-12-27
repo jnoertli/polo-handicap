@@ -33,19 +33,19 @@ export default async function Following() {
       ) : (
         <>
           <NotifyToggle initial={u.notifyChanges} mailReady={mailEnabled()} />
-          <ul className="!ml-0 divide-y divide-slate-100 rounded-2xl border border-slate-200 bg-white">
+          <ul className="!ml-0 divide-y divide-black rounded-2xl border border-black bg-white">
             {follows.map((f) => {
               const cur = [...(entries.get(f.playerId)?.values() ?? [])];
               return (
                 <li key={f.id} className="!ml-0 !list-none flex flex-wrap items-start justify-between gap-3 px-4 py-3">
                   <div className="min-w-0">
-                    <Link href={`/player/${f.playerId}`} className="font-medium !no-underline text-slate-900 hover:!underline">{displayName(f.player.fullName)}</Link>
-                    <ul className="!ml-0 mt-1 space-y-0.5 text-sm text-slate-600">
+                    <Link href={`/player/${f.playerId}`} className="font-medium !no-underline text-black hover:!underline">{displayName(f.player.fullName)}</Link>
+                    <ul className="!ml-0 mt-1 space-y-0.5 text-sm text-black">
                       {cur.length === 0 && <li className="!ml-0 !list-none">No handicap on file.</li>}
                       {cur.map((e) => (
                         <li key={e.key} className="!ml-0 !list-none">
-                          <b className="text-slate-900">{e.committee}</b>{CATEGORY_LABEL[e.category] ? ` ${CATEGORY_LABEL[e.category]}` : ""}: <b className="text-brand">{e.text}</b>{" "}
-                          <span className="text-slate-400">{e.announced ? `announced for ${fmt(e.date)}` : `from ${fmt(e.date)}`}</span>
+                          <b className="text-black">{e.committee}</b>{CATEGORY_LABEL[e.category] ? ` ${CATEGORY_LABEL[e.category]}` : ""}: <b className="text-brand">{e.text}</b>{" "}
+                          <span className="text-black">{e.announced ? `announced for ${fmt(e.date)}` : `from ${fmt(e.date)}`}</span>
                         </li>
                       ))}
                     </ul>

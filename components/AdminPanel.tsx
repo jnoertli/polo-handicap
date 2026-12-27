@@ -30,9 +30,9 @@ export default function AdminPanel({ signedIn, fip }: { signedIn: boolean; fip: 
       <form onSubmit={login} className="mt-4 max-w-sm space-y-3">
         <label className="block text-sm font-medium" htmlFor="pw">Password</label>
         <input id="pw" type="password" value={pw} onChange={(e) => setPw(e.target.value)} autoComplete="current-password"
-          className="w-full rounded-xl border border-slate-300 bg-white px-4 py-3" />
-        <button disabled={busy || !pw} className="rounded-xl bg-brand px-5 py-3 font-semibold text-white hover:bg-brand-dark disabled:opacity-50">Sign in</button>
-        {message && <p role="alert" className="text-red-700">{message.text}</p>}
+          className="w-full rounded-xl border border-black bg-white px-4 py-3" />
+        <button disabled={busy || !pw} className="rounded-xl bg-brand px-5 py-3 font-semibold text-white hover:bg-black disabled:opacity-50">Sign in</button>
+        {message && <p role="alert" className="text-black"><b>! </b>{message.text}</p>}
       </form>
     );
   }
@@ -40,8 +40,8 @@ export default function AdminPanel({ signedIn, fip }: { signedIn: boolean; fip: 
   return (
     <div className="mt-4">
       <div className="flex items-center justify-between">
-        <div className="flex gap-4 text-sm"><Link href="/admin" className="font-medium">Import</Link><Link href="/admin/duplicates" className="text-slate-600 underline">Review duplicates</Link><Link href="/admin/overview" className="text-slate-600 underline">Lists overview</Link><Link href="/admin/sources" className="text-slate-600 underline">Sources</Link><Link href="/admin/pending" className="text-slate-600 underline">Pending updates</Link><Link href="/admin/users" className="text-slate-600 underline">Accounts</Link><Link href="/admin/lists" className="text-slate-600 underline">Lists</Link><Link href="/admin/update" className="text-slate-600 underline">Quick update</Link><Link href="/admin/split" className="text-slate-600 underline">Split player</Link><Link href="/admin/suspects" className="text-slate-600 underline">Suspects</Link></div>
-        <button onClick={logout} className="text-sm text-slate-500 underline">Sign out</button>
+        <div className="flex gap-4 text-sm"><Link href="/admin" className="font-medium">Import</Link><Link href="/admin/duplicates" className="text-black underline">Review duplicates</Link><Link href="/admin/overview" className="text-black underline">Lists overview</Link><Link href="/admin/sources" className="text-black underline">Sources</Link><Link href="/admin/pending" className="text-black underline">Pending updates</Link><Link href="/admin/users" className="text-black underline">Accounts</Link><Link href="/admin/lists" className="text-black underline">Lists</Link><Link href="/admin/update" className="text-black underline">Quick update</Link><Link href="/admin/split" className="text-black underline">Split player</Link><Link href="/admin/suspects" className="text-black underline">Suspects</Link></div>
+        <button onClick={logout} className="text-sm text-black underline">Sign out</button>
       </div>
       <ImportWizard fip={fip} onUnauthorized={() => router.refresh()} />
     </div>

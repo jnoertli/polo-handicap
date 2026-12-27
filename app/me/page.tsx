@@ -23,8 +23,8 @@ export default async function Me() {
         <AccountNav next="/me" />
       </div>
       <h1 className="mt-10 text-center text-3xl font-semibold">{p ? "My profile" : "Create your profile"}</h1>
-      <p className="mx-auto mt-2 max-w-md text-center text-slate-600">Tell other members where you play and which team you ride for, so you can connect.</p>
-      {p && <p className="mt-2 text-center text-sm"><Link href={`/u/${p.id}`} className="text-brand-dark underline">View my public profile</Link></p>}
+      <p className="mx-auto mt-2 max-w-md text-center text-black">Tell other members where you play and which team you ride for, so you can connect.</p>
+      {p && <p className="mt-2 text-center text-sm"><Link href={`/u/${p.id}`} className="text-black underline">View my public profile</Link></p>}
       <ProfileForm
         profileId={p?.id ?? null}
         photoVersion={p?.photoVersion ?? null}

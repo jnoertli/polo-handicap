@@ -27,10 +27,10 @@ export default function ShareCard({ playerId, name }: { playerId: number; name: 
   }
   return (
     <span className="inline-flex flex-col items-start">
-      <button onClick={share} disabled={busy} className="rounded-full border border-slate-300 bg-white px-4 py-1.5 text-sm font-semibold text-slate-800 hover:border-brand">
+      <button onClick={share} disabled={busy} className="rounded-full border border-black bg-white px-4 py-1.5 text-sm font-semibold text-black hover:border-brand">
         {busy ? "Creating…" : "⤴ Share card"}
       </button>
-      {err && <span className="mt-1 text-xs text-red-600">{err}</span>}
+      {err && <span className="mt-1 text-xs text-black"><b>! </b>{err}</span>}
     </span>
   );
 }

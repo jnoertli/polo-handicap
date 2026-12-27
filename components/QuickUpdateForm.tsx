@@ -4,7 +4,7 @@ import { useState } from "react";
 
 export type QuickCommittee = { id: number; label: string; listDate: string; rows: { category: string; label: string; value: string }[] };
 const CATEGORY_OPTIONS: [string, string][] = [["GENERAL", "General"], ["MIXED", "Mixed"], ["MEN", "Men"], ["WOMEN", "Women"], ["ARENA", "Arena"], ["MEN_ARENA", "Men Arena"], ["WOMEN_ARENA", "Women Arena"], ["AMATEUR", "Amateur"], ["YOUTH", "Youth"], ["UNSPECIFIED", "(no category)"]];
-const input = "mt-1 w-full rounded-xl border border-slate-200 px-3 py-2";
+const input = "mt-1 w-full rounded-xl border border-black px-3 py-2";
 
 export function QuickUpdateForm({ playerId, playerName, committees }: { playerId: number; playerName: string; committees: QuickCommittee[] }) {
   const [committeeId, setCommitteeId] = useState(committees[0]?.id ?? 0);
@@ -37,7 +37,7 @@ export function QuickUpdateForm({ playerId, playerName, committees }: { playerId
     else setMsg({ ok: false, text: d?.error ?? "Failed." });
   }
 
-  if (!committees.length) return <p className="mt-4 text-sm text-slate-600">This player has no handicap in any committee yet. Import a list first.</p>;
+  if (!committees.length) return <p className="mt-4 text-sm text-black">This player has no handicap in any committee yet. Import a list first.</p>;
   return (
     <div className="mt-4 grid max-w-xl gap-3 sm:grid-cols-2">
       <label className="text-sm font-medium sm:col-span-2">Country / committee
@@ -50,7 +50,7 @@ export function QuickUpdateForm({ playerId, playerName, committees }: { playerId
           {CATEGORY_OPTIONS.map(([k, l]) => <option key={k} value={k}>{l}{current?.rows.some((r) => r.category === k) ? "" : " (not in the current list)"}</option>)}
         </select>
       </label>
-      <label className="text-sm font-medium">New handicap{oldRow ? <span className="font-normal text-slate-500"> (now {oldRow.value})</span> : null}
+      <label className="text-sm font-medium">New handicap{oldRow ? <span className="font-normal text-black"> (now {oldRow.value})</span> : null}
         <input id="qu-value" inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} placeholder="e.g. 10 or -1" className={input} />
       </label>
       <label className="text-sm font-medium">Valid from
@@ -60,7 +60,7 @@ export function QuickUpdateForm({ playerId, playerName, committees }: { playerId
       <label className="text-sm font-medium sm:col-span-2">Source of this change (required)
         <input id="qu-source" value={source} maxLength={120} onChange={(e) => setSource(e.target.value)} placeholder="e.g. AAP announcement, mid-season change" className={input} />
       </label>
-      {msg && <p role="status" className={`rounded-xl px-4 py-2 text-sm sm:col-span-2 ${msg.ok ? "bg-emerald-50 text-emerald-800" : "bg-red-50 text-red-800"}`}>{msg.text}</p>}
+      {msg && <p role="status" className={`rounded-xl px-4 py-2 text-sm sm:col-span-2 ${msg.ok ? "border border-black bg-white text-black" : "border border-black bg-white text-black"}`}>{msg.text}</p>}
       <div className="sm:col-span-2">
         <button type="button" disabled={busy || !valid} onClick={go} className="rounded-full bg-brand px-5 py-2 font-semibold text-white disabled:opacity-40">{busy ? "…" : "Save change"}</button>
       </div>
@@ -79,5 +79,5 @@ export function UndoQuickButton({ listId, playerId, label }: { listId: number; p
     setBusy(false);
     if (res?.ok) window.location.reload(); else setMsg(d?.error ?? "Failed.");
   }
-  return <span><button type="button" disabled={busy} onClick={go} className="text-sm text-slate-600 underline disabled:opacity-40">{busy ? "…" : "Undo"}</button>{msg && <span className="ml-2 text-sm text-red-700">{msg}</span>}</span>;
+  return <span><button type="button" disabled={busy} onClick={go} className="text-sm text-black underline disabled:opacity-40">{busy ? "…" : "Undo"}</button>{msg && <span className="ml-2 text-sm text-black">{msg}</span>}</span>;
 }

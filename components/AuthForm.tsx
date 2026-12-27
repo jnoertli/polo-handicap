@@ -27,7 +27,7 @@ export default function AuthForm({ mode, next }: { mode: "login" | "register"; n
     }
   }
 
-  const input = "mt-1 w-full rounded-xl border border-slate-200 bg-white px-4 py-3 outline-none focus:border-brand focus:ring-2 focus:ring-brand/20";
+  const input = "mt-1 w-full rounded-xl border border-black bg-white px-4 py-3 outline-none focus:border-brand focus:ring-2 focus:ring-brand/20";
   return (
     <form onSubmit={submit} className="mx-auto mt-6 w-full max-w-sm space-y-4 text-left">
       <label className="block text-sm font-medium">Email
@@ -35,22 +35,22 @@ export default function AuthForm({ mode, next }: { mode: "login" | "register"; n
       </label>
       <label className="block text-sm font-medium">Password
         <input type="password" required minLength={reg ? 10 : undefined} autoComplete={reg ? "new-password" : "current-password"} value={password} onChange={(e) => setPassword(e.target.value)} className={input} />
-        {reg && <span className="mt-1 block text-xs font-normal text-slate-500">At least 10 characters.</span>}
+        {reg && <span className="mt-1 block text-xs font-normal text-black">At least 10 characters.</span>}
       </label>
-      {!reg && <p className="-mt-2 text-right text-sm"><Link href="/forgot-password" className="text-brand-dark underline">Forgot your password?</Link></p>}
+      {!reg && <p className="-mt-2 text-right text-sm"><Link href="/forgot-password" className="text-black underline">Forgot your password?</Link></p>}
       {reg && (
-        <label className="flex items-start gap-2 text-sm text-slate-600">
+        <label className="flex items-start gap-2 text-sm text-black">
           <input type="checkbox" checked={accept} onChange={(e) => setAccept(e.target.checked)} className="mt-1" />
-          <span>I accept that my email address and profile are stored and that my profile can be seen by other registered members. See the <Link href="/privacy" target="_blank" className="text-brand-dark underline">privacy notice</Link>.</span>
+          <span>I accept that my email address and profile are stored and that my profile can be seen by other registered members. See the <Link href="/privacy" target="_blank" className="text-black underline">privacy notice</Link>.</span>
         </label>
       )}
-      {error && <p role="alert" className="rounded-xl bg-red-50 px-4 py-2 text-sm text-red-800">{error}</p>}
-      <button disabled={busy || (reg && !accept)} className="w-full rounded-full bg-brand px-6 py-3 font-semibold text-white hover:bg-brand-dark disabled:opacity-50">
+      {error && <p role="alert" className="rounded-xl border-2 border-black bg-white px-4 py-2 text-sm text-black"><b>! </b>{error}</p>}
+      <button disabled={busy || (reg && !accept)} className="w-full rounded-full bg-brand px-6 py-3 font-semibold text-white hover:bg-black disabled:opacity-50">
         {busy ? "…" : reg ? "Create free account" : "Log in"}
       </button>
-      <p className="text-center text-sm text-slate-600">
-        {reg ? <>Already registered? <Link href={`/login?next=${encodeURIComponent(next)}`} className="text-brand-dark underline">Log in</Link></>
-             : <>New here? <Link href={`/register?next=${encodeURIComponent(next)}`} className="text-brand-dark underline">Create a free account</Link></>}
+      <p className="text-center text-sm text-black">
+        {reg ? <>Already registered? <Link href={`/login?next=${encodeURIComponent(next)}`} className="text-black underline">Log in</Link></>
+             : <>New here? <Link href={`/register?next=${encodeURIComponent(next)}`} className="text-black underline">Create a free account</Link></>}
       </p>
     </form>
   );

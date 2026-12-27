@@ -10,12 +10,12 @@ export default function NotifyToggle({ initial, mailReady }: { initial: boolean;
     if (res.ok) setOn(v); else setErr("Could not save. Please try again.");
   }
   return (
-    <label className="flex items-start gap-3 text-sm text-slate-800">
+    <label className="flex items-start gap-3 text-sm text-black">
       <input type="checkbox" checked={on} onChange={(e) => change(e.target.checked)} className="mt-1 h-4 w-4 accent-[#ff5800]" />
       <span>
         <b>Email me when these change.</b> At most one summary email per day, only about the players you follow, sent to your account address. You can switch this off here or with the link in every email.
-        {!mailReady && <span className="block text-amber-700">Email sending is not set up on this server yet, so nothing will be sent for now.</span>}
-        {err && <span className="block text-red-600">{err}</span>}
+        {!mailReady && <span className="block text-black">Email sending is not set up on this server yet, so nothing will be sent for now.</span>}
+        {err && <span className="block text-black"><b>! </b>{err}</span>}
       </span>
     </label>
   );

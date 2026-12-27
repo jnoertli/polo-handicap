@@ -16,8 +16,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ n
     <main className="mx-auto max-w-3xl px-4 pb-16 pt-6 text-center">
       <Link href="/" className="text-2xl"><Wordmark /></Link>
       <h1 className="mt-10 text-3xl font-semibold">Create your free account</h1>
-      <p className="mt-2 text-slate-600">Free. See the full handicaps of every player and create your own player profile.</p>
-      {userAuthEnabled() ? <AuthForm mode="register" next={next} /> : <p className="mt-6 rounded-xl bg-amber-50 p-4 text-amber-900">Accounts are not available yet.</p>}
+      <p className="mt-2 text-black">Free. See the full handicaps of every player and create your own player profile.</p>
+      {userAuthEnabled() ? <AuthForm mode="register" next={next} /> : <p className="mt-6 rounded-xl border border-brand bg-white p-4 text-black">Accounts are not available yet.</p>}
     </main>
   );
 }

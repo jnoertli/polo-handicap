@@ -21,7 +21,7 @@ export default async function AdminPage() {
       <Link href="/" className="text-2xl"><Wordmark /></Link>
       <h1 className="mt-8 text-2xl font-semibold">Admin</h1>
       {!enabled ? (
-        <p className="mt-4 rounded-xl bg-amber-50 p-4 text-amber-900">
+        <p className="mt-4 rounded-xl border border-brand bg-white p-4 text-black">
           Admin is disabled. Set the environment variable <code>ADMIN_PASSWORD</code> (at least 12 characters) on the server.
         </p>
       ) : (

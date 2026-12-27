@@ -14,10 +14,10 @@ export default function FollowButton({ playerId, initial }: { playerId: number; 
   return (
     <span className="inline-flex flex-col items-start">
       <button onClick={toggle} disabled={busy} aria-pressed={on}
-        className={`rounded-full border px-4 py-1.5 text-sm font-semibold ${on ? "border-brand bg-brand text-white" : "border-slate-300 bg-white text-slate-800 hover:border-brand"}`}>
+        className={`rounded-full border px-4 py-1.5 text-sm font-semibold ${on ? "border-brand bg-brand text-white" : "border-black bg-white text-black hover:border-brand"}`}>
         {on ? "★ Following" : "☆ Follow"}
       </button>
-      {err && <span className="mt-1 text-xs text-red-600">{err}</span>}
+      {err && <span className="mt-1 text-xs text-black"><b>! </b>{err}</span>}
     </span>
   );
 }
