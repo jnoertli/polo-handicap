@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { normalize } from "@/lib/text";
+import { buildHistory, currentChanges } from "@/lib/history";
 
 type WithList = { listId: number; list: { committeeId: number; validFrom: Date } };
 
@@ -85,9 +86,13 @@ export async function getPlayerProfile(id: number) {
   });
   if (!player) return null;
 
+  const history = buildHistory(player.handicaps);
   const cards = pickLists(player.handicaps).map(({ main: hs, upcoming, mainIsUpcoming }) => {
     const { list } = hs[0];
+    const hist = history.get(list.committeeId);
     return {
+      history: [...(hist ?? [])].map(([category, entries]) => ({ category, entries })),
+      changes: mainIsUpcoming ? [] : currentChanges(hist),
       committee: list.committee,
       validFrom: list.validFrom,
       note: list.note,

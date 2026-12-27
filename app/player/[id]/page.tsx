@@ -9,6 +9,8 @@ import { getPlayerProfile } from "@/lib/queries";
 import { getUser } from "@/lib/user-auth";
 import { CATEGORY_LABEL, displayName, flag, formatHcp } from "@/lib/text";
 import { validUntilLabel } from "@/lib/countries";
+import HandicapHistory from "@/components/HandicapHistory";
+import { spread } from "@/lib/history";
 
 export const dynamic = "force-dynamic";
 
@@ -29,6 +31,8 @@ export default async function PlayerPage({ params }: { params: Promise<{ id: str
   const byCat = new Map<string, Set<number>>();
   for (const c of cards) for (const v of c.values) byCat.set(v.category, v.value === null ? (byCat.get(v.category) ?? new Set()) : (byCat.get(v.category) ?? new Set()).add(v.value));
   const differs = authed && cards.length > 1 && [...byCat.values()].some((s) => s.size > 1);
+
+  const range = authed ? spread(cards.map((c) => ({ label: c.committee.abbreviation || c.committee.country, values: c.values }))) : null;
 
   const details: CountryDetail[] = cards.map((c) => ({
     id: c.committee.id,
@@ -86,6 +90,14 @@ export default async function PlayerPage({ params }: { params: Promise<{ id: str
             This player has different handicaps in different countries.
           </p>
         )}
+        {range && (
+          <p className="mx-auto mt-3 max-w-md text-sm text-slate-600">
+            {range.diff === 0
+              ? `Same value in all ${range.count} countries.`
+              : <>Highest <b>{formatHcp(range.hi.value, null)}</b> ({range.hi.label}) · Lowest <b>{formatHcp(range.lo.value, null)}</b> ({range.lo.label}) · Difference <b>{range.diff}</b></>}
+            <span className="block text-xs text-slate-400">Current list of each country; lists have different dates.</span>
+          </p>
+        )}
       </section>
 
       <section className="mt-8">
@@ -117,6 +129,13 @@ export default async function PlayerPage({ params }: { params: Promise<{ id: str
                   <p key={v.category} className="leading-tight">
                     <span className="text-4xl font-bold text-brand">{hv(v.value, v.status)}</span>
                     {(CATEGORY_LABEL[v.category] || v.temporary) && <span className="ml-2 text-sm text-slate-500">{[CATEGORY_LABEL[v.category], v.temporary ? "temporary" : ""].filter(Boolean).join(" · ")}</span>}
+                    {authed && (() => {
+                      const ch = c.changes.find((x) => x.category === v.category);
+                      if (!ch) return null;
+                      const cls = ch.kind === "up" ? "bg-emerald-50 text-emerald-800" : ch.kind === "down" ? "bg-rose-50 text-rose-800" : "bg-slate-100 text-slate-700";
+                      const sign = ch.kind === "up" ? "▲ +" : ch.kind === "down" ? "▼ " : "Changed";
+                      return <span className={`ml-2 inline-block rounded-full px-2 py-0.5 align-middle text-xs font-semibold ${cls}`} title={`Previous value ${ch.from} (${fmt(ch.fromDate)})`}>{ch.delta !== null ? `${sign}${ch.delta}` : sign} · was {ch.from}</span>;
+                    })()}
                   </p>
                 ))}
               </div>
@@ -135,6 +154,7 @@ export default async function PlayerPage({ params }: { params: Promise<{ id: str
               {c.mainIsUpcoming && <p className="inline-block rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-900">Not yet in force</p>}
               {c.isTestData && <p className="inline-block rounded-full bg-red-50 px-2.5 py-0.5 text-xs font-semibold text-red-800">Test data</p>}
             </dl>
+            {authed && <HandicapHistory history={c.history} />}
             {c.upcoming && (
               <div className="mt-4 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
                 <p className="font-semibold">
