@@ -2,6 +2,11 @@
 @tailwind components;
 @tailwind utilities;
 
+/* CI: Das Standing-Rock-Logo steht immer auf Weiss. Überschriften in Adelle (Ersatz: Roboto Slab) Bold. */
 body {
-  background: #f8f9fb;
+  background: #ffffff;
+}
+h1, h2 {
+  font-family: "Adelle", "Roboto Slab", Rockwell, Georgia, serif;
+  font-weight: 700;
 }

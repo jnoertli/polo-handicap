@@ -25,7 +25,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ t
         <Wordmark />
       </h1>
       <p className="mt-2 text-lg font-semibold lowercase tracking-wide text-slate-500">by</p>
-      <StandingRockLogo className="mt-2 text-3xl sm:text-4xl" />
+      <StandingRockLogo className="mt-2" />
       <p className="mt-6 text-lg text-slate-600 sm:text-xl">Every official handicap of a polo player, worldwide.</p>
 
       <nav className="mt-8 inline-flex rounded-full border border-slate-200 bg-white p-1 text-sm font-semibold" aria-label="Sections">

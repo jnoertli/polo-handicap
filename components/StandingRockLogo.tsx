@@ -1,20 +1,13 @@
 import Image from "next/image";
 
-/** Standing-Rock-Logo als Live-Text: STANDING ROCK in zwei Zeilen mit der Federn-Bildmarke rechts neben ROCK. */
+/**
+ * Offizielles Standing-Rock-Logo (positiv, 2-farbig, mit „POLO TEAM“) aus dem Corporate Design Manual, unverändert als Vektordatei.
+ * Nur auf Weiss verwenden; um das Logo bleibt ein Schutzraum von mindestens der halben Logohöhe frei (Mindestbreite 20 mm).
+ */
 export default function StandingRockLogo({ className = "" }: { className?: string }) {
   return (
-    <a
-      href="https://standing-rock.com"
-      target="_blank"
-      rel="noopener noreferrer"
-      aria-label="Standing Rock"
-      className={`inline-block text-center font-brand font-bold uppercase leading-[1.1] text-slate-950 ${className}`}
-    >
-      <span className="block">Standing</span>
-      <span className="relative inline-block">
-        Rock
-        <Image src="/feathers.png" alt="" width={215} height={492} className="absolute h-auto" style={{ width: "0.72em", left: "calc(100% + 0.18em)", top: "0.06em" }} />
-      </span>
+    <a href="https://standing-rock.com" target="_blank" rel="noopener noreferrer" aria-label="Standing Rock" className={`inline-block ${className}`}>
+      <Image src="/standing-rock-logo.svg" alt="Standing Rock – Polo Team" width={263} height={198} unoptimized className="h-auto w-44 sm:w-52" priority />
     </a>
   );
 }

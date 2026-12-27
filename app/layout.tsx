@@ -1,5 +1,9 @@
 import type { Metadata } from "next";
 import "@fontsource/roboto-slab/700.css";
+import "@fontsource/jost/400.css";
+import "@fontsource/jost/500.css";
+import "@fontsource/jost/600.css";
+import "@fontsource/jost/700.css";
 import "./globals.css";
 
 const base = (process.env.APP_URL ?? "").trim().replace(/\/+$/, "");

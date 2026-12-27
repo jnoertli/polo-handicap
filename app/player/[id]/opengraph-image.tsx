@@ -1,5 +1,5 @@
 import { ImageResponse } from "next/og";
-import { cardData, CardView, cardFonts, feather } from "@/lib/card";
+import { cardData, CardView, cardFonts, logo } from "@/lib/card";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -11,5 +11,5 @@ export const alt = "Player on HandicAPP";
 export default async function Image({ params }: { params: Promise<{ id: string }> }) {
   const d = Number.isInteger(Number((await params).id)) ? await cardData(Number((await params).id)) : null;
   const rows = (d?.rows ?? []).map((r) => ({ ...r, hcp: [] }));
-  return new ImageResponse(<CardView name={d?.name ?? "HandicAPP"} rows={rows} w={1200} h={630} mark={await feather()} />, { ...size, fonts: await cardFonts() });
+  return new ImageResponse(<CardView name={d?.name ?? "HandicAPP"} rows={rows} w={1200} h={630} mark={await logo()} />, { ...size, fonts: await cardFonts() });
 }

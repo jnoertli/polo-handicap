@@ -6,7 +6,8 @@ export default {
       colors: { brand: { DEFAULT: "#FF5800", dark: "#D94A00" } },
       fontFamily: {
         brand: ['"Adelle"', '"Roboto Slab"', "Rockwell", "Georgia", "serif"],
-        sans: ['"Buenos Aires"', '"Avenir Next"', "Avenir", "Futura", "Inter", "system-ui", "sans-serif"],
+        // Buenos Aires (Standing-Rock-CI, lizenzpflichtig, nicht eingebunden) -> freie Ersatzschrift Jost (an Futura/Avenir angelehnt)
+        sans: ['"Buenos Aires"', "Jost", '"Avenir Next"', "Avenir", "Futura", "system-ui", "sans-serif"],
       },
     },
   },
