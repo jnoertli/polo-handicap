@@ -1,6 +1,7 @@
 /**
  * Kleingeschrieben, ohne Akzente, einfache Leerzeichen: Grundlage der Suche und des Namensabgleichs.
  * Schreibvarianten werden gleichgesetzt: Müller = Muller = Mueller, Schäfer = Schaefer, Strauß = Strauss, Møller = Moller.
+ * Bindestriche trennen Namensteile („Klein-Bölting“ = „Klein Boelting“, Migration 20261231000000_hyphen_names).
  * (Die Migration 20261204000000_name_folding macht für bestehende Daten dasselbe.)
  */
 export function normalize(s: string): string {
@@ -17,6 +18,7 @@ export function normalize(s: string): string {
     .replace(/ae/g, "a")
     .replace(/oe/g, "o")
     .replace(/ue/g, "u")
+    .replace(/[-\u2010-\u2015]/g, " ")
     .replace(/\s+/g, " ")
     .trim();
 }
@@ -58,11 +60,11 @@ export const CATEGORY_LABEL: Record<string, string> = {
   UNSPECIFIED: "",
 };
 
-/** Namensteile: ohne Akzente, klein, ohne Apostrophe/Satzzeichen (Bindestrich bleibt). */
+/** Namensteile: ohne Akzente, klein, ohne Apostrophe; Bindestrich und Satzzeichen trennen Teile („Klein-Bölting“ = „Klein Boelting“). */
 export function nameTokens(s: string): string[] {
   const t = normalize(s)
     .replace(/['\u2019`\u00b4]/g, "")
-    .replace(/[^a-z0-9\- ]+/g, " ")
+    .replace(/[^a-z0-9 ]+/g, " ")
     .split(/\s+/)
     .filter(Boolean);
   return [...new Set(t)];
@@ -97,7 +99,7 @@ function plainTokens(s: string): string[] {
     .replace(/đ/g, "d")
     .replace(/ł/g, "l")
     .replace(/['\u2019`\u00b4]/g, "")
-    .replace(/[^a-z0-9\- ]+/g, " ")
+    .replace(/[^a-z0-9 ]+/g, " ")
     .split(/\s+/)
     .filter(Boolean);
   return t;

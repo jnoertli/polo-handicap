@@ -21,7 +21,10 @@ const club = (c: string | null) => (c ?? "").trim().toLowerCase().replace(/\s+/g
 export function classifyPair(a: SafeP, b: SafeP, relatedCount?: number): { tier: Tier; reasons: string[]; note?: string } | null {
   const rel = nameRelation(a.nameKey, b.nameKey);
   if (!rel) return null;
-  if (firstGiven(a.firstName) !== firstGiven(b.firstName)) return null;
+  // Gleicher Schlüssel = gleiche Namensteile (nur Reihenfolge/Bindestrich anders, z. B. „Klein-Bölting Udo“ / „Udo Klein Boelting“)
+  const sameFirst = firstGiven(a.firstName) === firstGiven(b.firstName);
+  if (a.nameKey !== b.nameKey && !sameFirst) return null;
+  const firstReason = sameFirst ? "same first name" : "same name parts (order differs)";
   if (a.nationality && b.nationality && !nationalitiesAgree(a.nationality, b.nationality)) return null;
   if (b.handicaps.some((x) => a.handicaps.some((y) => y.listId === x.listId && y.category === x.category))) return null;
   if (a.birthYear && b.birthYear && a.birthYear !== b.birthYear) return null;
@@ -33,7 +36,7 @@ export function classifyPair(a: SafeP, b: SafeP, relatedCount?: number): { tier:
   if (a.birthYear && b.birthYear && shared.length) {
     return {
       tier: "strong",
-      reasons: [`same birth year ${a.birthYear}`, `same club (${shared.join(", ")})`, "same first name", nameReason],
+      reasons: [`same birth year ${a.birthYear}`, `same club (${shared.join(", ")})`, firstReason, nameReason],
       note: rel === "suffix" ? "Only a suffix such as (h)/Jr differs; same birth year and club, so most likely one person." : undefined,
     };
   }
@@ -45,7 +48,7 @@ export function classifyPair(a: SafeP, b: SafeP, relatedCount?: number): { tier:
   const years = a.birthYear && b.birthYear ? `same birth year ${a.birthYear}` : a.birthYear || b.birthYear ? `birth year known on one side only (${a.birthYear ?? b.birthYear})` : "no birth year on either side";
   return {
     tier: "probable",
-    reasons: [years, shared.length ? `same club (${shared.join(", ")})` : "no shared club", "same first name", nameReason, "no third player with a related name"],
+    reasons: [years, shared.length ? `same club (${shared.join(", ")})` : "no shared club", firstReason, nameReason, "no third player with a related name"],
     note: "Not confirmed by a birth year. Merge only if you accept that two different people with the same name cannot be ruled out.",
   };
 }
